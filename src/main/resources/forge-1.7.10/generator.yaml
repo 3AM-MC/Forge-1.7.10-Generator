@@ -1,6 +1,7 @@
 name: Forge for @minecraft (@buildfileversion)
 status: dev
 buildfileversion: 10.13.4.1614
+subversion: 1 # force project base regeneration when the generator changes
 
 gradle:
   run_client: runClient

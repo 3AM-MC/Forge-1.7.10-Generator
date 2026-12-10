@@ -14,8 +14,10 @@ pluginManagement {
 }
 
 plugins {
-    // Provisions the Java 8/17 toolchains when no local JDK is detected.
+    // Provisions the Java 8 toolchain automatically when no local JDK 8 is detected.
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+apply from: new File(settingsDir, 'gradle/network-profile-settings.gradle')
 
 rootProject.name = 'modid'

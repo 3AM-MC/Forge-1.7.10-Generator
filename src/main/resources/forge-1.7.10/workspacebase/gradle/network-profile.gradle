@@ -1,0 +1,83 @@
+// Applies the repositories selected by gradle/network-profile-settings.gradle.
+// The official repositories stay last so a mirror failure can still fall back to the public source.
+// Under the cn profile the Forge and Mojang libraries repositories are redirected to BMCLAPI,
+// which serves both of them from one Maven mirror.
+def profile = gradle.ext.networkProfile ?: 'official'
+ext.mcreatorNetworkProfile = profile
+
+def bmclapiHosts = ['maven.minecraftforge.net', 'libraries.minecraft.net']
+def bmclapiMaven = gradle.ext.bmclapiMaven ?: 'https://bmclapi2.bangbang93.com/maven/'
+def forgeMavenUrl = profile == 'cn' ? bmclapiMaven : 'https://maven.minecraftforge.net/'
+def rewrittenSources = new LinkedHashSet<String>()
+def officialFallbackNames = new LinkedHashSet<String>()
+
+def rewriteToMirror = { repository ->
+    if (officialFallbackNames.contains(repository.name)) {
+        return
+    }
+    String current
+    try {
+        current = repository.url == null ? null : repository.url.toString()
+    } catch (Throwable ignored) {
+        return
+    }
+    if (current == null || current.contains('bmclapi')) {
+        return
+    }
+    boolean matched = false
+    bmclapiHosts.each { host -> if (current.contains(host)) { matched = true } }
+    if (!matched) {
+        return
+    }
+    rewrittenSources.add(current)
+    repository.setUrl(bmclapiMaven)
+}
+
+repositories {
+    if (profile == 'cn') {
+        maven {
+            name = 'AliyunCentral'
+            url = 'https://maven.aliyun.com/repository/central'
+        }
+        maven {
+            name = 'TencentCentral'
+            url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/'
+        }
+        maven {
+            name = 'HuaweiCentral'
+            url = 'https://repo.huaweicloud.com/repository/maven/'
+        }
+    } else if (profile == 'ru') {
+        maven {
+            name = 'GitVerseCentral'
+            url = 'https://mvn-mirror.gitverse.ru'
+        }
+    }
+    if (repositories.findByName('MavenRepo') == null) {
+        mavenCentral()
+    }
+    maven {
+        name = 'ForgeMaven'
+        url = forgeMavenUrl
+    }
+}
+
+if (profile == 'cn') {
+    // RetroFuturaGradle registers its own Forge and Mojang libraries repositories while the
+    // plugin is applied, or lazily when the minecraft extension is configured. Redirect every
+    // repository that still points at the official hosts.
+    repositories.all(rewriteToMirror)
+    afterEvaluate {
+        int counter = 0
+        rewrittenSources.each { source ->
+            String fallbackName = 'OfficialFallback' + counter++
+            if (repositories.findByName(fallbackName) == null) {
+                officialFallbackNames.add(fallbackName)
+                repositories.maven { fallback ->
+                    fallback.name = fallbackName
+                    fallback.url = source
+                }
+            }
+        }
+    }
+}

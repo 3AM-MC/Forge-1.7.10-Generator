@@ -1,0 +1,189 @@
+// Resolves the network profile used for plugin and dependency resolution.
+// Official sources are tried first. Mirrors are only used after official connectivity fails.
+// The cn mirrors point at BMCLAPI, which serves the Forge Maven and the Mojang libraries
+// Maven that RetroFuturaGradle would otherwise download from.
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Properties
+
+def requestedProfile = providers.gradleProperty('networkProfile')
+        .orElse(providers.environmentVariable('MCREATOR_NETWORK_PROFILE'))
+        .getOrElse('auto')
+        .toString()
+        .trim()
+        .toLowerCase()
+
+if (!(requestedProfile in ['auto', 'official', 'cn', 'ru'])) {
+    throw new GradleException('Unknown network profile "' + requestedProfile + '". Use auto, official, cn or ru.')
+}
+
+def cacheFile = new File(gradle.gradleUserHomeDir, 'caches/mcreator-network/profile.properties')
+long cacheTtlMs = 30L * 60L * 1000L
+int probeTimeoutMs = 2000
+
+def probe = { String address ->
+    HttpURLConnection connection = null
+    try {
+        connection = (HttpURLConnection) new URL(address).openConnection()
+        connection.setConnectTimeout(probeTimeoutMs)
+        connection.setReadTimeout(probeTimeoutMs)
+        connection.setInstanceFollowRedirects(true)
+        connection.setRequestMethod('GET')
+        connection.setRequestProperty('User-Agent', 'MCreator-Forge-1.7.10-Generator/1.0')
+        int status = connection.getResponseCode()
+        if (status < 200 || status >= 400) {
+            return -1L
+        }
+        InputStream stream = connection.getInputStream()
+        try {
+            // A mirror that answers with an HTML error page is not usable as a Maven source.
+            byte[] head = new byte[64]
+            int read = stream.read(head)
+            if (read > 0) {
+                for (int index = 0; index < read; index++) {
+                    int current = head[index] & 0xFF
+                    if (current == 32 || current == 9 || current == 10 || current == 13) {
+                        continue
+                    }
+                    if (current == 60) {
+                        return -1L
+                    }
+                    break
+                }
+            }
+        } finally {
+            stream.close()
+        }
+        return 0L
+    } catch (Throwable ignored) {
+        return -1L
+    } finally {
+        if (connection != null) {
+            connection.disconnect()
+        }
+    }
+}
+
+def latency = { String address ->
+    long started = System.nanoTime()
+    if (probe(address) < 0L) {
+        return -1L
+    }
+    return (System.nanoTime() - started).intdiv(1_000_000L)
+}
+
+String cachedProfile = null
+boolean loadedFromCache = false
+if (requestedProfile == 'auto' && cacheFile.isFile()) {
+    try {
+        Properties cached = new Properties()
+        cacheFile.withInputStream { cached.load(it) }
+        long savedAt = Long.parseLong(cached.getProperty('timestamp', '0'))
+        String savedProfile = cached.getProperty('profile', '')
+        if (System.currentTimeMillis() - savedAt <= cacheTtlMs && savedProfile in ['official', 'cn', 'ru']) {
+            cachedProfile = savedProfile
+            loadedFromCache = true
+        }
+    } catch (Throwable ignored) {
+        cachedProfile = null
+    }
+}
+
+String profile = requestedProfile
+boolean resolvedByProbe = false
+if (profile == 'auto') {
+    if (cachedProfile != null) {
+        profile = cachedProfile
+    } else {
+        List<String> officialProbes = [
+                'https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom',
+                'https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml',
+                'https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256'
+        ]
+        boolean officialReachable = true
+        officialProbes.each { officialUrl ->
+            if (officialReachable && latency(officialUrl) < 0L) {
+                officialReachable = false
+            }
+        }
+        if (officialReachable) {
+            profile = 'official'
+            resolvedByProbe = true
+        } else {
+            List<Map<String, String>> candidates = [
+                    [profile: 'cn', url: 'https://bmclapi2.bangbang93.com/maven/net/minecraftforge/forge/maven-metadata.xml'],
+                    [profile: 'cn', url: 'https://maven.aliyun.com/repository/central/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom'],
+                    [profile: 'cn', url: 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom'],
+                    [profile: 'cn', url: 'https://repo.huaweicloud.com/repository/maven/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom'],
+                    [profile: 'ru', url: 'https://mvn-mirror.gitverse.ru/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom']
+            ]
+            long bestMs = Long.MAX_VALUE
+            candidates.each { candidate ->
+                long currentMs = latency(candidate.url)
+                if (currentMs >= 0L && currentMs < bestMs) {
+                    bestMs = currentMs
+                    profile = candidate.profile
+                    resolvedByProbe = true
+                }
+            }
+            if (profile == 'auto') {
+                profile = 'official'
+            }
+        }
+    }
+}
+
+if (requestedProfile == 'auto' && resolvedByProbe && !loadedFromCache) {
+    try {
+        cacheFile.parentFile.mkdirs()
+        Properties cached = new Properties()
+        cached.setProperty('profile', profile)
+        cached.setProperty('timestamp', System.currentTimeMillis().toString())
+        cacheFile.withOutputStream { cached.store(it, 'MCreator Forge 1.7.10 generator network profile cache') }
+    } catch (Throwable ignored) {
+        // A read-only Gradle home must not break configuration.
+    }
+}
+
+gradle.ext.networkProfile = profile
+gradle.ext.bmclapiMaven = 'https://bmclapi2.bangbang93.com/maven/'
+String profileSource = loadedFromCache ? 'cached' : (resolvedByProbe ? 'probed' : (requestedProfile == 'auto' ? 'default' : 'forced'))
+println('[network] profile=' + profile + ' (' + profileSource + ')')
+
+pluginManagement.repositories.clear()
+pluginManagement.repositories {
+    // RetroFuturaGradle is published on the GTNH Nexus.
+    maven {
+        name = 'GTNH'
+        url = uri('https://nexus.gtnewhorizons.com/repository/public/')
+        mavenContent {
+            includeGroupByRegex('com\\.gtnewhorizons\\..+')
+            includeGroup('com.gtnewhorizons')
+        }
+    }
+    if (profile == 'cn') {
+        maven {
+            name = 'AliyunGradlePlugin'
+            url = 'https://maven.aliyun.com/repository/gradle-plugin'
+        }
+        maven {
+            name = 'AliyunCentral'
+            url = 'https://maven.aliyun.com/repository/central'
+        }
+        maven {
+            name = 'TencentCentral'
+            url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/'
+        }
+        maven {
+            name = 'HuaweiCentral'
+            url = 'https://repo.huaweicloud.com/repository/maven/'
+        }
+    } else if (profile == 'ru') {
+        maven {
+            name = 'GitVerseCentral'
+            url = 'https://mvn-mirror.gitverse.ru'
+        }
+    }
+    mavenCentral()
+    gradlePluginPortal()
+}

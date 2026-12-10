@@ -3,6 +3,11 @@ plugins {
     id 'com.gtnewhorizons.retrofuturagradle' version '2.0.6'
 }
 
+// Declares the repositories for the selected network profile and, under the cn
+// profile, redirects the Forge and Mojang libraries repositories that
+// RetroFuturaGradle registers to the BMCLAPI mirror.
+apply from: 'gradle/network-profile.gradle'
+
 version = '1.0'
 group = 'com.example.modid'
 base {
@@ -17,19 +22,15 @@ java {
 
 minecraft {
     mcVersion = '1.7.10'
+    // 1.7.10 stops at the MCP "stable" channel; there is no later mapping set.
     mcpMappingChannel = 'stable'
     mcpMappingVersion = '12'
     username = 'Developer'
     javaCompatibilityVersion = 8
 }
 
-repositories {
-    mavenCentral()
-    maven {
-        name = 'MinecraftForge'
-        url = uri('https://maven.minecraftforge.net/')
-    }
-}
+// The dependency and Forge repositories are declared by
+// gradle/network-profile.gradle so the network profile can select mirrors.
 
 dependencies {
     // Forge Maven publishes the 1.7.10 development artifact with a userdev classifier.

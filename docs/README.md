@@ -1,0 +1,198 @@
+# Forge 1.7.10 Generator for MCreator 2026.3
+
+MCreator generator plugin for Minecraft Forge 1.7.10, targeting MCreator 2026.3
+stable build `2026.3.48716`. The plugin declares support for the complete
+`2026.3.x` line.
+
+| Property | Value |
+| --- | --- |
+| Plugin id | `generator-forge-1.7.10` |
+| Generator id | `forge-1.7.10` |
+| Plugin version | `2026.3-1.0.8.28-beta` |
+| Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
+| MCP mappings | channel `stable`, version `12` |
+| Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
+| Java for generated Gradle / MCreator | 25 (bundled MCreator JDK) |
+| Java for plugin source build | 25 (Gradle 9.9.3 toolchain) |
+| Java toolchain for the mod | 8 |
+| License | CC BY-NC 4.0 (see `LICENSE`) |
+
+The generator is published at `status: dev`. Supported element coverage:
+
+- generator foundation, base mod class, `mcmod.info` and localization files;
+- items, including food fields (nutrition, saturation, meat, always edible);
+- creative tabs with custom icons and optional search bars;
+- plain full-cube blocks with material, per-face textures, hardness,
+  resistance, step sound, creative tabs, harvest tool and level, light opacity
+  and unbreakable option.
+
+Tools, armor, plants, fluids, recipes, procedures, dimensions, entities, GUIs
+and Mixin integration are not implemented yet.
+
+## Why the build chain uses RetroFuturaGradle
+
+MCreator 2026.3 is built with Java 25. Its Gradle synchronization action
+(`net.mcreator.gradle.GradleSyncBuildAction`) is a Java 25 class file (major
+version 69). Legacy Gradle versions used by ForgeGradle 1.2 (Gradle 4.4.1)
+cannot parse or load this class, so a 1.7.10 workspace on the historical
+ForgeGradle 1.2 chain fails during synchronization. ForgeGradle 1.2 also
+resolves its artifacts from a build host that no longer answers.
+
+The generated mod therefore uses **RetroFuturaGradle 2.0.6** on **Gradle
+9.9.3**. Gradle 9.9.3 runs on MCreator's Java 25 runtime and can host MCreator's
+synchronization action, while RetroFuturaGradle keeps the 1.7.10 build
+semantics (MCP `stable`/`12`) and compiles and runs the mod with a **Java 8
+toolchain**, so generated code stays Java 8 compatible. The one-time
+decompilation step needs a Java 17 toolchain.
+
+No MCreator "Java home override" to a JDK 8 is required. Leave the Gradle JVM at
+MCreator's bundled JDK, or any JDK supported by Gradle 9.9.3.
+
+## Requirements
+
+1. **MCreator 2026.3 stable build `2026.3.48716`** or any later `2026.3.x`
+   build. The plugin lists both the exact target build and the `2026.3.x` major
+   version.
+2. **JDK 25 toolchain** to compile the plugin. Gradle 9.9.3 itself can run on
+   JDK 21+.
+3. **A Java 8 toolchain** for compiling and running the generated 1.7.10 mod.
+   Gradle detects a local JDK 8; if none is found, the Foojay toolchain resolver
+   configured in the generated `settings.gradle` provisions one into the Gradle
+   user home.
+4. **Gradle 9.9.3** from the official `services.gradle.org` distribution. The
+   wrapper downloads it on first use. Where that host is unreachable, the
+   network profile described below redirects dependencies, not the distribution.
+
+## Build the plugin
+
+```bat
+gradlew.bat check jar -g "caches/gradle-user-home"
+```
+
+`check` runs the generator validator and the template render smoke test before
+`jar` packages the archive. The archive is written to:
+
+```text
+build/dist/generator-forge-1.7.10.zip
+```
+
+Run only the static generator validation with:
+
+```bat
+gradlew.bat validateGenerator -g "caches/gradle-user-home"
+```
+
+## Install
+
+The build does not copy the archive anywhere. Copy
+`build/dist/generator-forge-1.7.10.zip` into the MCreator plugins folder and
+restart MCreator:
+
+```text
+{apps_root}/{mcreator_app_folder}/plugins/{plugin_id}.zip
+```
+
+## Create a workspace
+
+1. Create a new MCreator workspace and select the **Forge for 1.7.10
+   (10.13.4.1614)** generator.
+2. Keep MCreator's Gradle Java home at the default bundled JDK. Gradle 9.9.3
+   requires Java 17+; the Java 8 toolchain is handled by
+   Gradle/RetroFuturaGradle.
+3. Build the generated project with MCreator, or from the workspace folder with
+   `gradlew.bat build`.
+
+A workspace created with an earlier plugin build must be recreated, or its
+`build.gradle`, `settings.gradle`, `gradle.properties` and `gradle/wrapper`
+files replaced with the current workspace base.
+
+## Network and repositories
+
+Every generated workspace picks its repositories from a network profile, so a
+build on a restricted network does not stay on unreachable hosts:
+
+| Property | Value |
+| --- | --- |
+| Gradle property | `networkProfile` |
+| Environment variable | `MCREATOR_NETWORK_PROFILE` |
+| Accepted values | `auto`, `official`, `cn`, `ru` |
+| Default | `auto` |
+
+- `official` uses `repo.maven.apache.org`, `maven.minecraftforge.net`,
+  `repo.spongepowered.org` and the GTNH Nexus for the RetroFuturaGradle plugin.
+- `cn` puts the Aliyun, Tencent Cloud and Huawei Cloud mirrors in front and
+  rewrites the Forge and Mojang repositories that RetroFuturaGradle registers to
+  `https://bmclapi2.bangbang93.com/maven/`. The replaced addresses are kept as
+  trailing fallback repositories, so an artifact the mirror does not carry is
+  still found.
+- `ru` inserts the GitVerse mirror in front of the central repositories.
+- `auto` probes the official hosts first, then the mirror hosts, and uses the
+  first profile that answers. The result is cached for 30 minutes in
+  `caches/mcreator-network/profile.properties` inside the Gradle user home.
+
+The profile is resolved once in `settings.gradle` and reused for
+`pluginManagement` and for the project repositories. The build log starts with
+one line that names the profile and how it was obtained:
+
+```text
+[network] profile=cn (probed)
+```
+
+`probed`, `cached`, `default` and `forced` say whether the value came from a
+probe, from the cache file, from the built-in default or from an explicit
+property. Override the decision for a single build with:
+
+```bat
+gradlew.bat build -PnetworkProfile=cn
+```
+
+## Localization
+
+Generated keys follow the 1.7.10 lookup paths:
+
+| Element | Generated key |
+| --- | --- |
+| Item / food item | `item.<modid>.<registryname>.name` |
+| Block | `tile.<modid>.<registryname>.name` |
+| Creative tab | `itemGroup.<modid>.<registryname>` |
+
+The region part of the language file name must be upper case: 1.7.10 loads
+`assets/<modid>/lang/en_US.lang` and `zh_CN.lang` only.
+
+## Project layout
+
+```text
+plugin-branch-2026.3/
+  build.gradle, settings.gradle, gradle.properties
+  gradlew, gradlew.bat, gradle/wrapper/
+  LICENSE, CHANGELOG.md
+  docs/
+    README.md
+    NOTICE.txt
+  tools/lib/                      bundled validator dependencies
+  src/validator/java/             static generator validator and render smoke test
+  src/main/resources/
+    plugin.json
+    forge-1.7.10/
+      generator.yaml
+      *.definition.yaml           mod element definitions
+      mappings/                   name mappings and data lists
+      templates/                  FreeMarker templates
+      utils/                      shared template helpers
+      workspacebase/              Gradle project template for generated mods
+      workspace.gitignore
+```
+
+## Attribution
+
+- Generator architecture follows the official `Fabric-Generator-MCreator`
+  project; the 1.7.10 API templates and the build-chain migration pattern were
+  derived from the `Generator-Forge-1.12.2` reference project.
+- The generated mod build chain uses RetroFuturaGradle 2.0.6 (LGPL-2.1), fetched
+  as a build-time Gradle plugin from the GT New Horizons Maven repository. No
+  RetroFuturaGradle code is bundled in this plugin archive.
+- MCreator is developed by Pylo (https://www.pylo.co/).
+
+## License
+
+CC BY-NC 4.0; see `LICENSE` and `docs/NOTICE.txt`.
