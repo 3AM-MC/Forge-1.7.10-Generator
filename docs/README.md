@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.9.100-beta` |
+| Plugin version | `2026.3-1.0.10.108-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -25,13 +25,15 @@ The generator is published at `status: dev`. Supported element coverage:
 - plain full-cube blocks with material, per-face textures, hardness,
   resistance, step sound, creative tabs, harvest tool and level, light opacity
   and unbreakable option;
-- tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod) with their
-  material statistics, durability, repair items, rarity and creative tabs;
+- tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod, shield) with
+  their material statistics, durability, repair items, rarity and creative
+  tabs;
 - armor sets, where every enabled helmet, chestplate, leggings and boots piece
   is registered on its own with armor values, durability multiplier,
   enchantability, repair items, rarity and an armor layer texture path;
-- plants (normal, sapling, growable and double) with a placement ground rule,
-  optional drops, experience and flammability;
+- plants (normal, sapling, growable and two-block double plants) with a
+  placement ground rule, optional drops, experience, flammability and separate
+  top and bottom textures for double plants;
 - fluids with a `BlockFluidClassic` block, an optional bucket and fill handler,
   and configurable density, viscosity, temperature, luminosity and flow rate;
 - enchantments with level range, weight, treasure and villager-trade flags,
@@ -50,9 +52,12 @@ integration are not implemented yet.
 
 ## Element notes
 
-- **Plants** are single blocks. `double` plants are emitted as normal
-  cross-shaped plants because 1.7.10 has no two-block plant layout here, and
-  `sapling` plants grow into a vanilla oak tree.
+- **Plants**: normal, sapling and growable plants are single cross-shaped
+  blocks; `sapling` plants grow into a vanilla oak tree. `double` plants are
+  two blocks tall: the lower half uses the bottom texture (or the top texture
+  when the bottom texture is empty) and the upper half uses the top texture.
+- **Shields** are durable items whose right-click use raises the shield and
+  blocks damage through the Forge 1.7.10 item use action.
 - **Recipes**: brewing is skipped because Forge 1.7.10 has no data-driven
   brewing registry. Recipe groups, recipe book categories and custom cooking
   times do not exist in 1.7.10 and are hidden.

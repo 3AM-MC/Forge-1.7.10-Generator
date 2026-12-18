@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026.3-1.0.10.108-beta
+
+### Fixes
+
+Fixed 6 bug(s).
+- Normal plants with the default drop generated an invalid item reference in
+  their drop code, so a workspace containing such a plant failed to compile.
+  The generated drop code now compiles and the plant drops itself in game.
+- Double plants rendered their top texture on both halves and ignored the
+  bottom texture. The lower half now uses the configured bottom texture and
+  falls back to the top texture only when the bottom texture is empty.
+- Normal plant elements could not be opened in the editor after a workspace
+  build failure because their potion effect data was missing. Potion effect
+  mappings are now supplied and normal plants keep the effect and duration
+  fields, so the editor opens them again.
+- Generated fluids created their fluid stack before the fluid was registered,
+  so the game crashed during mod initialization. Fluid blocks and buckets now
+  register the fluid before they are instantiated.
+- Enchantments restricted to swords could also be applied to axes. Sword-only
+  enchantments now apply only to swords.
+- Shields could not be used to block because the generated item had no item use
+  action. Shields now raise on right click and block damage through the Forge
+  1.7.10 item use action.
+
 ## 2026.3-1.0.9.100-beta
 
 ### New Content

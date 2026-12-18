@@ -4,10 +4,14 @@
 
   Forge 1.7.10 has no fluid registry event and no fluid JSON files: the Fluid
   instance, its BlockFluidClassic block and the optional bucket item are created
-  and registered here during preInit. The fluid must be registered before the
-  block is handed to GameRegistry so that FluidRegistry.lookupFluidForBlock()
-  can resolve it. This initializer has to run after the creative tabs are
-  loaded, because bucket items may refer to custom tabs.
+  and registered here during preInit. FluidRegistry.registerFluid has to run
+  before the BlockFluidClassic is constructed, because its constructor creates
+  a FluidStack and Forge rejects stacks for unregistered fluids. Registration
+  therefore happens in the static initializer in declaration order, while the
+  block and bucket instance creation moves into the same static block after
+  registration. GameRegistry registration stays in init(), which has to run
+  after the creative tabs are loaded because bucket items may refer to custom
+  tabs.
 -->
 package ${package}.init;
 
@@ -41,18 +45,27 @@ public class ${JavaModName}Fluids {
     </#list>
 
     <#list types.fluids as fluid>
-    public static final Block ${fluid.getModElement().getRegistryNameUpper()}_BLOCK = new ${package}.block.${fluid.getModElement().getName()}Block();
+    public static final Block ${fluid.getModElement().getRegistryNameUpper()}_BLOCK;
     </#list>
 
     <#list types.fluids as fluid>
     <#if fluid.generateBucket>
-    public static final Item ${fluid.getModElement().getRegistryNameUpper()}_BUCKET = new ${package}.item.${fluid.getModElement().getName()}Bucket(${fluid.getModElement().getRegistryNameUpper()}_BLOCK);
+    public static final Item ${fluid.getModElement().getRegistryNameUpper()}_BUCKET;
     </#if>
     </#list>
 
-    public static void init() {
+    static {
         <#list types.fluids as fluid>
         FluidRegistry.registerFluid(${fluid.getModElement().getRegistryNameUpper()});
+        ${fluid.getModElement().getRegistryNameUpper()}_BLOCK = new ${package}.block.${fluid.getModElement().getName()}Block();
+        <#if fluid.generateBucket>
+        ${fluid.getModElement().getRegistryNameUpper()}_BUCKET = new ${package}.item.${fluid.getModElement().getName()}Bucket(${fluid.getModElement().getRegistryNameUpper()}_BLOCK);
+        </#if>
+        </#list>
+    }
+
+    public static void init() {
+        <#list types.fluids as fluid>
         GameRegistry.registerBlock(${fluid.getModElement().getRegistryNameUpper()}_BLOCK, "${fluid.getModElement().getRegistryName()}");
         <#if fluid.generateBucket>
         GameRegistry.registerItem(${fluid.getModElement().getRegistryNameUpper()}_BUCKET, "${fluid.getModElement().getRegistryName()}_bucket");

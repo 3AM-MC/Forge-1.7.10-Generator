@@ -26,8 +26,12 @@
         <#return "item instanceof ItemArmor && ((ItemArmor) item).armorType == 0">
     <#elseif t?ends_with("/armor") || t?ends_with("/equippable")>
         <#return "item instanceof ItemArmor">
-    <#elseif t?ends_with("/sword") || t?ends_with("/weapon") || t?ends_with("/sharp_weapon") || t?ends_with("/fire_aspect")>
+    <#elseif t?ends_with("/sword") || t?ends_with("/fire_aspect")>
+        <#return "item instanceof ItemSword">
+    <#elseif t?ends_with("/weapon") || t?ends_with("/sharp_weapon")>
         <#return "item instanceof ItemSword || item instanceof ItemAxe">
+    <#elseif t?ends_with("/axe")>
+        <#return "item instanceof ItemAxe">
     <#elseif t?ends_with("/mining") || t?ends_with("/mining_loot")>
         <#return "item instanceof ItemTool || item instanceof ItemShears">
     <#elseif t?ends_with("/fishing")>

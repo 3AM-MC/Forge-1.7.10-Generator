@@ -28,13 +28,19 @@
     <#if !mappedItem??>
         <#return false>
     </#if>
-    <#if mappedItem?is_string>
-        <#assign raw = mappedItem>
-    <#else>
+    <#--
+      MItemBlock beans expose the scalar value of their hash form, so
+      FreeMarker reports both ?is_string and ?is_hash as true. The bean must be
+      checked as a hash first, otherwise an empty MCItem reads as an empty
+      string and ?is_string is taken for its raw value.
+    -->
+    <#if mappedItem?is_hash>
         <#if mappedItem.isEmpty()>
             <#return false>
         </#if>
         <#assign raw = mcItemRaw(mappedItem)>
+    <#else>
+        <#assign raw = mappedItem?string>
     </#if>
     <#return raw?has_content && raw != "Blocks.AIR">
 </#function>
@@ -114,10 +120,10 @@
 <#function plantStepSound rawSound>
     <#assign raw = "">
     <#if rawSound??>
-        <#if rawSound?is_string>
-            <#assign raw = rawSound>
-        <#else>
+        <#if rawSound?is_hash>
             <#assign raw = (rawSound.getUnmappedValue())!"">
+        <#else>
+            <#assign raw = rawSound?string>
         </#if>
     </#if>
     <#if !raw?has_content || raw == "No step sound">

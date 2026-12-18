@@ -2,13 +2,15 @@
 <#--
   Forge 1.7.10 tool.
 
-  Generates ${name}Item for the Pickaxe, Axe, Spade, Hoe, Sword, Shears and
-  Fishing rod tool types. Shield, Special, MultiTool and any unknown tool type
-  fall back to a plain Item that keeps durability and enchantability, so the
-  generated class always compiles and is always a legal MCreator item.
+  Generates ${name}Item for the Pickaxe, Axe, Spade, Hoe, Sword, Shears,
+  Fishing rod and Shield tool types. Special, MultiTool and any unknown tool
+  type fall back to a plain Item that keeps durability and enchantability, so
+  the generated class always compiles and is always a legal MCreator item.
 
-  Forge 1.7.10 has no item models, shields, attack speed or off hand; the
-  matching fields are excluded by tool.definition.yaml.
+  Forge 1.7.10 has no item models, attack speed or off hand. A Shield is a
+  plain durable Item whose right-click use action is EnumAction.block, which
+  makes EntityPlayer.isBlocking() and the vanilla damage reduction apply.
+  Unsupported fields are excluded by tool.definition.yaml.
 -->
 <#include "/mcitems.ftl">
 <#include "/creativeTabs.ftl">
@@ -78,8 +80,10 @@ import java.util.List;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.EnumAction;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemAxe;
@@ -90,6 +94,7 @@ import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.EnumHelper;
 
 public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif toolType == "Axe">ItemAxe<#elseif toolType == "Spade">ItemSpade<#elseif toolType == "Hoe">ItemHoe<#elseif toolType == "Sword">ItemSword<#elseif toolType == "Shears">ItemShears<#elseif toolType == "Fishing rod">ItemFishingRod<#else>Item</#if> {
@@ -145,6 +150,24 @@ public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif 
     public int getItemEnchantability() {
         return ${enchantability?c};
     }
+<#if toolType == "Shield">
+
+    @Override
+    public EnumAction getItemUseAction(ItemStack stack) {
+        return EnumAction.block;
+    }
+
+    @Override
+    public int getMaxItemUseDuration(ItemStack stack) {
+        return 72000;
+    }
+
+    @Override
+    public ItemStack onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer player) {
+        player.setItemInUse(itemStackIn, this.getMaxItemUseDuration(itemStackIn));
+        return itemStackIn;
+    }
+</#if>
 <#if hasMultipleTabs>
 
     @Override

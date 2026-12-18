@@ -6,8 +6,8 @@
 #   - normal      cross-shaped plant (flowers, bushes, grass)
 #   - sapling     cross-shaped sapling that grows into a vanilla oak tree
 #   - growapable  sugar-cane-like plant that grows upward on itself
-#   - double      degrades to the normal cross-shaped plant (no two-block plant
-#                 layout is generated on Forge 1.7.10)
+#   - double      two-block tall plant with separate bottom (textureBottom)
+#                 and top (texture) icons
 # Plants never generate a separate seed item; their item form is the block item.
 templates:
   - template: plant/plant.java.ftl
@@ -26,10 +26,13 @@ base_types:
 # bonemeal callbacks and all procedure callbacks do not exist in this 1.7.10
 # implementation and stay hidden. Creative tab entries, hardness, resistance,
 # luminance, unbreakable, step sound, drops, experience, replaceability, fire
-# behaviour, growable height and ground blocks are implemented.
-field_exclusions: [renderType, textureBottom, customModelName, itemTexture,
+# behaviour, growable height, ground blocks and both textures of double plants
+# are implemented. The suspicious stew fields are kept in the GUI because
+# MCreator's plant editor dereferences the effect entry when opening a normal
+# plant and does not restore a missing entry to a default. The 1.7.10
+# generator does not use them.
+field_exclusions: [renderType, customModelName, itemTexture,
                    particleTexture, tintType, isItemTinted,
-                   suspiciousStewEffect, suspiciousStewDuration,
                    secondaryTreeChance, trees, flowerTrees, megaTrees,
                    growapableSpawnType, customBoundingBox, disableOffset,
                    boundingBoxes, specialInformation, isSolid, isWaterloggable,

@@ -9,16 +9,17 @@
     sapling     cross-shaped sapling that grows into a vanilla oak tree
                 (BlockSapling with a single icon and metadata 0)
     growapable  sugar-cane-like plant that grows upward on itself (BlockBush)
-    double      degrades to the normal cross-shaped plant because Forge 1.7.10
-                has no usable two-block plant layout for generated elements
+    double      two-block tall plant drawn with render type 40
+                (BlockDoublePlant with separate bottom and top icons)
 
-  Registration lives in the matching plants initializer; the block texture is
-  resolved through setBlockTextureName and the standard block icon pipeline.
+  Registration lives in the matching plants initializer. Bottom and top icons
+  are registered explicitly so that double plants can use two textures.
 -->
 <#include "/creativeTabs.ftl">
 <#include "/plant/plantitems.ftl">
 
 <#assign plantType = (data.plantType!"normal")>
+<#assign isDouble = plantType == "double">
 <#assign isSapling = plantType == "sapling">
 <#assign isGrowapable = plantType == "growapable">
 <#assign creativeTabs = (data.creativeTabs)![]>
@@ -27,6 +28,17 @@
 <#assign growapableMaxHeight = (data.growapableMaxHeight!3)>
 <#if growapableMaxHeight lt 1>
     <#assign growapableMaxHeight = 1>
+</#if>
+
+<#-- Bottom icon falls back to the top icon when no separate texture is set. -->
+<#assign topTexture = modid + ":" + registryname>
+<#if data.texture?has_content>
+    <#assign topTexture = data.texture.namespace() + ":" + data.texture.name()>
+</#if>
+<#assign bottomTexture = topTexture>
+<#assign bottomTextureHolder = (data.textureBottom())!"">
+<#if bottomTextureHolder?has_content>
+    <#assign bottomTexture = bottomTextureHolder.namespace() + ":" + bottomTextureHolder.name()>
 </#if>
 
 <#-- Ground blocks from canBePlacedOn. Tags and non-block entries are skipped. -->
@@ -42,7 +54,7 @@
 <#assign dropAmount = (data.dropAmount!1)>
 <#assign hasCustomDrop = plantItemUsable((data.customDrop)! "")>
 <#assign customDropCode = "">
-<#if hasCustomDrop>
+<#if hasCustomDrop && (dropAmount gt 0)>
     <#assign customDropCode = plantItemStackCode((data.customDrop)! "", dropAmount)>
 </#if>
 
@@ -63,6 +75,10 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
+<#if isDouble>
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.entity.EntityLivingBase;
+</#if>
 import net.minecraft.block.BlockSapling;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
@@ -76,16 +92,12 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class ${name}Block extends <#if isSapling>BlockSapling<#else>BlockBush</#if> {
+public class ${name}Block extends <#if isDouble>BlockDoublePlant<#elseif isSapling>BlockSapling<#else>BlockBush</#if> {
 
     public ${name}Block() {
         super();
         setBlockName("${modid}.${registryname}");
-        <#if data.texture?has_content>
-        setBlockTextureName("${data.texture.namespace()}:${data.texture.name()}");
-        <#else>
-        setBlockTextureName("${modid}:${registryname}");
-        </#if>
+        setBlockTextureName("${topTexture}");
         setCreativeTab(${creativeTabValue(creativeTabs, defaultTab)});
         setHardness(${(data.hardness!0.0)?c}f);
         setResistance(${(data.resistance!0.0)?c}f);
@@ -97,6 +109,53 @@ public class ${name}Block extends <#if isSapling>BlockSapling<#else>BlockBush</#
         setBlockUnbreakable();
         </#if>
     }
+
+    <#if isDouble>
+
+    <#-- Both halves use plant type 1 so the vanilla sunflower overlay is never drawn. -->
+    private static final int PLANT_TYPE = 1;
+    private static final int UPPER_BIT = 8;
+
+    @SideOnly(Side.CLIENT)
+    private IIcon topIcon;
+
+    @SideOnly(Side.CLIENT)
+    private IIcon bottomIcon;
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister reg) {
+        topIcon = reg.registerIcon("${topTexture}");
+        bottomIcon = reg.registerIcon("${bottomTexture}");
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        // Metadata 0 is used by the item form, so it shows the upper texture.
+        if (meta == 0 || (meta & UPPER_BIT) != 0) {
+            return topIcon;
+        }
+        return bottomIcon;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon func_149888_a(boolean upper, int type) {
+        return upper ? topIcon : bottomIcon;
+    }
+
+    /**
+     * Places both halves as the generated plant type. The item form always
+     * reports metadata 0, so the lower half metadata is written explicitly and
+     * the upper half carries the upper-half bit.
+     */
+    @Override
+    public void onBlockPlacedBy(World worldIn, int x, int y, int z, EntityLivingBase placer, ItemStack itemIn) {
+        worldIn.setBlock(x, y, z, this, PLANT_TYPE, 3);
+        worldIn.setBlock(x, y + 1, z, this, UPPER_BIT | PLANT_TYPE, 3);
+    }
+    </#if>
 
     <#if isSapling>
     @SideOnly(Side.CLIENT)
@@ -125,7 +184,7 @@ public class ${name}Block extends <#if isSapling>BlockSapling<#else>BlockBush</#
     }
     </#if>
 
-    <#if isSapling || (creativeTabs?size gt 1)>
+    <#if isDouble || isSapling || (creativeTabs?size gt 1)>
     @Override
     @SideOnly(Side.CLIENT)
     public void getSubBlocks(Item itemIn, CreativeTabs tab, List list) {
@@ -200,20 +259,35 @@ public class ${name}Block extends <#if isSapling>BlockSapling<#else>BlockBush</#
     }
     </#if>
 
-    <#if hasCustomDrop>
+    /**
+     * Handles the drop amount for the default drop and custom drops. A double
+     * plant only drops from its lower half; the upper half is removed together
+     * with it by the vanilla block logic.
+     */
     @Override
     public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
         ArrayList<ItemStack> drops = new ArrayList<ItemStack>();
+        <#if isDouble>
+        if ((metadata & UPPER_BIT) != 0) {
+            return drops;
+        }
+        </#if>
         <#if !(dropAmount gt 0)>
         // dropAmount is 0, so the plant drops nothing.
-        <#elseif customDropCode?has_content>
+        <#elseif hasCustomDrop>
+        <#if customDropCode?has_content>
         drops.add(${customDropCode});
         <#else>
         // The configured custom drop cannot be resolved on Forge 1.7.10 (for example a tag), so nothing is dropped.
         </#if>
+        <#else>
+        Item item = Item.getItemFromBlock(this);
+        if (item != null) {
+            drops.add(new ItemStack(item, ${dropAmount}, damageDropped(metadata)));
+        }
+        </#if>
         return drops;
     }
-    </#if>
 
     <#if xpMax gt 0>
     @Override
