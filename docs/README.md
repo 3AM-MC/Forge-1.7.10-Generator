@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.8.28-beta` |
+| Plugin version | `2026.3-1.0.9.100-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -24,10 +24,43 @@ The generator is published at `status: dev`. Supported element coverage:
 - creative tabs with custom icons and optional search bars;
 - plain full-cube blocks with material, per-face textures, hardness,
   resistance, step sound, creative tabs, harvest tool and level, light opacity
-  and unbreakable option.
+  and unbreakable option;
+- tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod) with their
+  material statistics, durability, repair items, rarity and creative tabs;
+- armor sets, where every enabled helmet, chestplate, leggings and boots piece
+  is registered on its own with armor values, durability multiplier,
+  enchantability, repair items, rarity and an armor layer texture path;
+- plants (normal, sapling, growable and double) with a placement ground rule,
+  optional drops, experience and flammability;
+- fluids with a `BlockFluidClassic` block, an optional bucket and fill handler,
+  and configurable density, viscosity, temperature, luminosity and flow rate;
+- enchantments with level range, weight, treasure and villager-trade flags,
+  supported item predicates or slots and an incompatibility list;
+- potion effects with liquid colour, harmful flag, instant flag, maximum level
+  and optional inventory HUD icon;
+- crafting recipes (shaped and shapeless), smelting and furnace-based variants
+  of blasting, smoking and campfire cooking, plus shapeless stand-ins for stone
+  cutting and smithing;
+- block and item mappings covering the full Minecraft 1.7.10 block and item
+  sets, including metadata variants and the custom element types above.
 
-Tools, armor, plants, fluids, recipes, procedures, dimensions, entities, GUIs
-and Mixin integration are not implemented yet.
+Procedures and triggers, commands, dimensions, biomes, entities, GUIs, block
+entities and inventories, loot tables, structures, world generation and Mixin
+integration are not implemented yet.
+
+## Element notes
+
+- **Plants** are single blocks. `double` plants are emitted as normal
+  cross-shaped plants because 1.7.10 has no two-block plant layout here, and
+  `sapling` plants grow into a vanilla oak tree.
+- **Recipes**: brewing is skipped because Forge 1.7.10 has no data-driven
+  brewing registry. Recipe groups, recipe book categories and custom cooking
+  times do not exist in 1.7.10 and are hidden.
+- **Potion effects** are plain `Potion` instances registered in the vanilla
+  potion table; the effect components and attribute modifiers of 2026.3 are
+  not generated.
+- Fields that have no Forge 1.7.10 equivalent are hidden in the element
+  editors, so the generator never silently drops a configured behaviour.
 
 ## Why the build chain uses RetroFuturaGradle
 
@@ -155,6 +188,12 @@ Generated keys follow the 1.7.10 lookup paths:
 | Item / food item | `item.<modid>.<registryname>.name` |
 | Block | `tile.<modid>.<registryname>.name` |
 | Creative tab | `itemGroup.<modid>.<registryname>` |
+| Plant | `tile.<modid>.<registryname>.name` |
+| Tool | `item.<modid>.<registryname>.name` |
+| Armor piece | `item.<modid>.<registryname>_helmet/chestplate/leggings/boots.name` |
+| Fluid / fluid block / bucket | `fluid.<modid>.<registryname>`, `tile.<modid>.<registryname>.name`, `item.<modid>.<registryname>_bucket.name` |
+| Enchantment | `enchantment.<modid>.<registryname>` |
+| Potion effect | `potion.<modid>.<registryname>` |
 
 The region part of the language file name must be upper case: 1.7.10 loads
 `assets/<modid>/lang/en_US.lang` and `zh_CN.lang` only.

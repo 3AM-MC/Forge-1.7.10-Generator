@@ -1,0 +1,29 @@
+# Forge 1.7.10 recipe element.
+#
+# Forge 1.7.10 has no JSON recipes and no recipe registry. Every recipe is
+# registered in preInit by the generated <JavaModName>Recipes initializer,
+# which is declared as a global template so that it is emitted once for the
+# whole workspace and loops over types.recipes.
+#
+# Supported recipeType mappings:
+#   - Crafting         shaped or shapeless crafting recipe
+#   - Smelting         furnace smelting recipe
+#   - Blasting         furnace smelting recipe (1.7.10 has no blast furnace)
+#   - Smoking          furnace smelting recipe (1.7.10 has no smoker)
+#   - Campfire cooking furnace smelting recipe (1.7.10 has no campfire)
+#   - Stone cutting    shapeless crafting recipe (1.7.10 has no stonecutter)
+#   - Smithing         shapeless crafting recipe (1.7.10 has no smithing table)
+#   - Brewing          skipped; 1.7.10 has no data driven brewing recipes
+#
+# Furnace recipes always take 200 ticks in 1.7.10, so cookingTime stays hidden.
+# Recipe groups and recipe book categories do not exist in 1.7.10 either, and
+# unlockingItems only feeds recipe advancement files, which this generator does
+# not emit. Those fields are hidden. Type-specific recipe panels stay visible.
+global_templates:
+  - template: recipe/recipes_init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameRecipes.java"
+    # Only generate the initializer when the workspace has at least one recipe.
+    condition: "${(types.recipes![])?has_content}"
+
+field_exclusions: [unlockingItems, cookingBookCategory, craftingBookCategory,
+                   cookingTime, group]

@@ -1,0 +1,40 @@
+templates:
+  - template: fluid/fluid.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/fluid/@NAMEFluid.java"
+  - template: fluid/fluidblock.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"
+  - template: fluid/fluidbucket.java.ftl
+    condition: generateBucket
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEBucket.java"
+
+global_templates:
+  - template: elementinits/fluids.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameFluids.java"
+    # Only generate the initializer when the workspace has at least one fluid.
+    condition: "${(types.fluids![])?has_content}"
+
+base_types:
+  - block
+
+# Forge 1.7.10 has no fluid data-pack/JSON representation and no fluid state
+# machine. The generated code covers the Fluid instance, its BlockFluidClassic
+# block and the optional bucket. Fog, tinting, flow-strength tuning, particles,
+# world callbacks, fire behaviour, map colour, tooltip procedures and bucket
+# sounds are hidden until their 1.7.10 implementations exist.
+field_exclusions: [textureRenderOverlay, hasFog, fogColor, fogStartDistance,
+                   fogEndDistance, tintType, canMultiply, levelDecrease,
+                   slopeFindDistance, spawnParticles, dripParticle, flowStrength,
+                   emptySound, specialInformation, lightOpacity,
+                   emissiveRendering, ignitedByLava, flammability,
+                   fireSpreadSpeed, colorOnMap, onBlockAdded, onNeighbourChanges,
+                   onTickUpdate, onEntityCollides, onRandomUpdateEvent,
+                   onDestroyedByExplosion, flowCondition, beforeReplacingBlock]
+
+localizationkeys:
+  - key: fluid.@modid.@registryname
+    mapto: name
+  - key: tile.@modid.@registryname.name
+    mapto: name
+  - key: item.@modid.@registryname_bucket.name
+    mapto: bucketName
+    condition: generateBucket

@@ -55,6 +55,10 @@ tasks.named('processResources') {
 tasks.named('jar', Jar) {
     archiveFileName = "generator-forge-${mcVersion}.zip"
     destinationDirectory = layout.buildDirectory.dir('dist')
+    // The license file is part of the plugin archive whitelist.
+    from('LICENSE') {
+        into ''
+    }
     includeEmptyDirs = false
     preserveFileTimestamps = false
     reproducibleFileOrder = true

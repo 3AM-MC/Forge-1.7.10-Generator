@@ -1,0 +1,22 @@
+templates:
+  - template: potioneffect/potioneffect.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/potion/@NAMEMobEffect.java"
+
+global_templates:
+  - template: elementinits/potioneffects.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNamePotionEffects.java"
+
+localizationkeys:
+  - key: potion.@modid.@registryname
+    mapto: effectName
+
+# Forge 1.7.10 potions are plain Java classes registered through
+# Potion.potionTypes. The fields below have no 1.7.10 equivalent: there is no
+# custom particle, honey curing, added-effect sound event, HUD effect icon,
+# attribute modifier list (the vanilla method is obfuscated and has no name
+# mapping in this generator) and no procedure system. They are hidden so that
+# generated code never silently drops a configured behavior. The inventory
+# rendering flags are partially supported by the template.
+field_exclusions: [particle, isCuredbyHoney, onAddedSound, renderStatusInHUD,
+                   modifierList, onStarted, onActiveTick, onExpired,
+                   activeTickCondition, onMobHurt, onMobRemoved]

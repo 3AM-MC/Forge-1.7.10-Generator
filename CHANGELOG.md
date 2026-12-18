@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026.3-1.0.9.100-beta
+
+### New Content
+
+- Added tool elements. Pickaxes, axes, shovels, hoes, swords, shears and
+  fishing rods are generated as native Forge 1.7.10 items with their harvest
+  level, durability, efficiency, damage, enchantability, repair items, block
+  drops tier, rarity and creative tabs.
+- Added armor set elements. Every enabled helmet, chestplate, leggings and
+  boots piece is generated and registered as its own armor item with damage
+  reduction, durability multiplier, enchantability, repair items, rarity and
+  an armor layer texture path.
+- Added plant elements. Normal, sapling, growable and double plants are
+  generated as cross-shaped blocks with a placement ground rule, optional
+  custom drops, experience, replaceability and flammability. Saplings grow
+  into vanilla oak trees and double plants are emitted as single blocks.
+- Added fluid elements. Each fluid comes with a flowing block, an optional
+  bucket and a bucket fill handler, and supports density, viscosity,
+  temperature, luminosity and flow rate settings.
+- Added brewing and recipe generation. Shaped and shapeless crafting,
+  smelting, blasting, smoking, campfire cooking, stone cutting and smithing
+  inputs produce registrations in the 1.7.10 recipe system; blasting, smoking
+  and campfire cooking become furnace recipes, while stone cutting and
+  smithing become shapeless crafting recipes. Brewing recipes are skipped
+  because Forge 1.7.10 has no data-driven brewing registry.
+- Added enchantment elements with level range, weight, treasure and
+  villager-trade flags, supported items or slots and incompatibility lists.
+- Added potion effect elements with liquid colour, harmful flag, instant
+  flag, maximum level and an optional inventory effect icon.
+- Expanded the block and item mappings to the full Minecraft 1.7.10 block and
+  item sets with metadata variants, so elements and recipe ingredients can
+  reference them.
+- Custom elements referenced by creative tab icons, enchantment item lists
+  and recipe ingredients now resolve to their own registration holder for
+  blocks, plants, tools, armor pieces and fluid buckets.
+
+### Fixes
+
+Fixed 1 bug(s).
+- Blocks using the slime step sound generated a reference to a field that
+  does not exist on Forge 1.7.10; they now fall back to the stone step sound.
+
 ## 2026.3-1.0.8.28-beta
 
 ### New Content

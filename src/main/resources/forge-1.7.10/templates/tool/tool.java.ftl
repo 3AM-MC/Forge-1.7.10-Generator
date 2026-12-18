@@ -1,0 +1,174 @@
+<#-- @formatter:off -->
+<#--
+  Forge 1.7.10 tool.
+
+  Generates ${name}Item for the Pickaxe, Axe, Spade, Hoe, Sword, Shears and
+  Fishing rod tool types. Shield, Special, MultiTool and any unknown tool type
+  fall back to a plain Item that keeps durability and enchantability, so the
+  generated class always compiles and is always a legal MCreator item.
+
+  Forge 1.7.10 has no item models, shields, attack speed or off hand; the
+  matching fields are excluded by tool.definition.yaml.
+-->
+<#include "/mcitems.ftl">
+<#include "/creativeTabs.ftl">
+<#assign toolType = (data.toolType!"")>
+<#assign rarity = ((data.rarity!"COMMON")?lower_case)>
+<#if rarity != "uncommon" && rarity != "rare" && rarity != "epic"><#assign rarity = "common"></#if>
+<#assign harvestLevel = 0>
+<#if (data.blockDropsTier!"") == "STONE"><#assign harvestLevel = 1><#elseif (data.blockDropsTier!"") == "IRON"><#assign harvestLevel = 2><#elseif (data.blockDropsTier!"") == "DIAMOND"><#assign harvestLevel = 3><#elseif (data.blockDropsTier!"") == "NETHERITE"><#assign harvestLevel = 4></#if>
+<#assign maxUses = (data.usageCount!100)>
+<#assign efficiency = (data.efficiency!4)>
+<#assign damageVsEntity = (data.damageVsEntity!4)>
+<#assign enchantability = (data.enchantability!2)>
+<#assign baseDamage = damageVsEntity - 4>
+<#assign isMaterialTool = toolType == "Pickaxe" || toolType == "Axe" || toolType == "Spade" || toolType == "Hoe" || toolType == "Sword">
+<#assign tabs = (data.creativeTabs)![]>
+<#assign hasMultipleTabs = tabs?size gt 1>
+
+<#--
+  Resolves one repair item to a Java expression that evaluates to an Item.
+  Custom elements are referenced through the generator's own init holders.
+  Tool and armor elements are skipped there because their classes are not
+  registered through the Items holder; they never produce broken references.
+-->
+<#function repairItemExpression mappedItem>
+    <#if !mappedItem??>
+        <#return "">
+    </#if>
+    <#if mcItemIsCustom(mappedItem)>
+        <#assign elementName = mcItemRaw(mappedItem)?replace("CUSTOM:", "")>
+        <#assign element = (w.getWorkspace().getModElementByName(elementName))!"">
+        <#if !element?has_content>
+            <#return "">
+        </#if>
+        <#if element.getTypeString() == "tool">
+            <#return package + ".init." + JavaModName + "Tools." + element.getRegistryNameUpper()>
+        <#elseif element.getTypeString() == "block" || element.getTypeString() == "plant">
+            <#return "Item.getItemFromBlock(" + package + ".init." + JavaModName + "Blocks." + element.getRegistryNameUpper() + ")">
+        <#elseif element.getTypeString() == "item">
+            <#return package + ".init." + JavaModName + "Items." + element.getRegistryNameUpper()>
+        <#else>
+            <#return "">
+        </#if>
+    </#if>
+    <#assign mapped = mcItemMapped(mappedItem)>
+    <#if mapped?contains("#")>
+        <#assign mapped = mapped?split("#")[0]>
+    </#if>
+    <#if mapped?starts_with("Blocks.")>
+        <#-- Block mappings denote a Block; repair checks compare Items. -->
+        <#return "Item.getItemFromBlock(" + mapped + ")">
+    </#if>
+    <#return mapped>
+</#function>
+
+<#assign repairExpressions = []>
+<#list (data.repairItems![]) as repairItem>
+    <#assign repairExpr = repairItemExpression(repairItem)>
+    <#if repairExpr?has_content>
+        <#assign repairExpressions = repairExpressions + [repairExpr]>
+    </#if>
+</#list>
+
+package ${package}.item;
+
+import java.util.List;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.EnumRarity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemAxe;
+import net.minecraft.item.ItemFishingRod;
+import net.minecraft.item.ItemHoe;
+import net.minecraft.item.ItemPickaxe;
+import net.minecraft.item.ItemShears;
+import net.minecraft.item.ItemSpade;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
+import net.minecraftforge.common.util.EnumHelper;
+
+public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif toolType == "Axe">ItemAxe<#elseif toolType == "Spade">ItemSpade<#elseif toolType == "Hoe">ItemHoe<#elseif toolType == "Sword">ItemSword<#elseif toolType == "Shears">ItemShears<#elseif toolType == "Fishing rod">ItemFishingRod<#else>Item</#if> {
+<#if isMaterialTool>
+
+    /**
+     * Tool material registered through Forge for this element. The harvest level
+     * is taken from blockDropsTier, the durability, efficiency and enchantability
+     * from the element fields. The damage argument is the requested
+     * damageVsEntity minus the vanilla material offset of 4, which keeps the
+     * same relation between damageVsEntity and the effective attack damage as
+     * vanilla tool materials (swords apply the material value directly).
+     */
+    private static final Item.ToolMaterial MATERIAL = EnumHelper.addToolMaterial("${registryname?upper_case}", ${harvestLevel?c}, ${maxUses?c}, ${efficiency?c}f, ${baseDamage?c}f, ${enchantability?c});
+</#if>
+<#if hasMultipleTabs>
+
+    private static final CreativeTabs[] CREATIVE_TABS = new CreativeTabs[] {
+        <#list tabs as creativeTab>
+        ${creativeTabValue([creativeTab])}<#if creativeTab?has_next>,</#if>
+        </#list>
+    };
+</#if>
+
+    public ${name}Item() {
+        <#if isMaterialTool>
+        super(MATERIAL);
+        <#else>
+        super();
+        </#if>
+        setUnlocalizedName("${modid}.${registryname}");
+        <#if data.texture?has_content>
+        setTextureName("${data.texture.namespace()}:${data.texture.name()}");
+        <#else>
+        setTextureName("${modid}:${registryname}");
+        </#if>
+        setCreativeTab(${creativeTabValue(tabs)});
+<#if isMaterialTool>
+        <#-- Durability, stack size and harvest behavior come from the tool material. -->
+<#else>
+        <#-- Shears, fishing rods and the plain-item fallback are configured directly. -->
+        setMaxStackSize(1);
+        setMaxDamage(${maxUses?c});
+</#if>
+    }
+
+    @Override
+    public EnumRarity getRarity(ItemStack stack) {
+        return EnumRarity.${rarity};
+    }
+
+    @Override
+    public int getItemEnchantability() {
+        return ${enchantability?c};
+    }
+<#if hasMultipleTabs>
+
+    @Override
+    public CreativeTabs[] getCreativeTabs() {
+        return CREATIVE_TABS;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void getSubItems(Item item, CreativeTabs tab, List subItems) {
+        for (CreativeTabs supportedTab : CREATIVE_TABS) {
+            if (supportedTab == tab) {
+                subItems.add(new ItemStack(item));
+                return;
+            }
+        }
+    }
+</#if>
+<#if repairExpressions?has_content>
+
+    @Override
+    public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
+        return <#list repairExpressions as repairExpr>repair.getItem() == ${repairExpr}<#sep> || </#list> || super.getIsRepairable(toRepair, repair);
+    }
+</#if>
+}
+<#-- @formatter:on -->

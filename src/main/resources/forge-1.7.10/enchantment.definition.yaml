@@ -1,0 +1,18 @@
+templates:
+  - template: enchantment/enchantment.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/enchantment/@NAMEEnchantment.java"
+
+global_templates:
+  - template: elementinits/enchantments.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameEnchantments.java"
+
+localizationkeys:
+  - key: enchantment.@modid.@registryname
+    mapto: name
+
+# Forge 1.7.10 enchantments are plain Java classes: there are no data files,
+# no anvil cost, no curse flag, no loot table tags and no enchantment effect
+# components. The fields below are hidden so that generated code never
+# silently drops a configured behavior.
+field_exclusions: [anvilCost, isCurse, canGenerateInLootTables, blocklyPanel,
+                   compileNotesPanel]

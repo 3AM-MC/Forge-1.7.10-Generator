@@ -1,0 +1,54 @@
+# Forge 1.7.10 plant element.
+#
+# Forge 1.7.10 has no block state system and no JSON models, so a plant is a
+# single metadata block whose item form is the ItemBlock registered by the
+# plants initializer. Supported plantType values:
+#   - normal      cross-shaped plant (flowers, bushes, grass)
+#   - sapling     cross-shaped sapling that grows into a vanilla oak tree
+#   - growapable  sugar-cane-like plant that grows upward on itself
+#   - double      degrades to the normal cross-shaped plant (no two-block plant
+#                 layout is generated on Forge 1.7.10)
+# Plants never generate a separate seed item; their item form is the block item.
+templates:
+  - template: plant/plant.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"
+
+global_templates:
+  - template: plant/plants_init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNamePlants.java"
+    # Only generate the initializer when the workspace has at least one plant.
+    condition: "${(types.plants![])?has_content}"
+
+base_types:
+  - block
+
+# Block states, JSON models, item models, loot tables, world generation,
+# bonemeal callbacks and all procedure callbacks do not exist in this 1.7.10
+# implementation and stay hidden. Creative tab entries, hardness, resistance,
+# luminance, unbreakable, step sound, drops, experience, replaceability, fire
+# behaviour, growable height and ground blocks are implemented.
+field_exclusions: [renderType, textureBottom, customModelName, itemTexture,
+                   particleTexture, tintType, isItemTinted,
+                   suspiciousStewEffect, suspiciousStewDuration,
+                   secondaryTreeChance, trees, flowerTrees, megaTrees,
+                   growapableSpawnType, customBoundingBox, disableOffset,
+                   boundingBoxes, specialInformation, isSolid, isWaterloggable,
+                   hasBlockItem, maxStackSize, rarity, immuneToFire,
+                   isCustomSoundType, breakSound, stepSound, placeSound,
+                   hitSound, fallSound, useLootTableForDrops, forceTicking,
+                   emissiveRendering, hasTileEntity, colorOnMap,
+                   creativePickItem, offsetType, aiPathNodeType,
+                   strippingResult, ignitedByLava, jumpFactor, speedFactor,
+                   placingCondition, isBonemealable, isBonemealTargetCondition,
+                   bonemealSuccessCondition, onBonemealSuccess,
+                   frequencyOnChunks, generateFeature, restrictionBiomes,
+                   generationType, patchSize, generateAtAnyHeight,
+                   onBlockAdded, onNeighbourBlockChanges, onTickUpdate,
+                   onRandomUpdateEvent, onDestroyedByPlayer,
+                   onDestroyedByExplosion, onStartToDestroy, onEntityCollides,
+                   onBlockPlacedBy, onRightClicked, onEntityWalksOn,
+                   onHitByProjectile, onEntityFallsOn]
+
+localizationkeys:
+  - key: tile.@modid.@registryname.name
+    mapto: name

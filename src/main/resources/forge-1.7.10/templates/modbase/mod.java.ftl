@@ -2,8 +2,8 @@
 <#--
   Forge 1.7.10 base mod class.
 
-  This file is regenerated on each build. Only the small A-batch surface is
-  wired here; additional initialization hooks are added with their elements.
+  This file is regenerated on each build. Every initializer is guarded by the
+  element types it serves, so workspaces that do not use a type stay unchanged.
 -->
 package ${package};
 
@@ -22,11 +22,32 @@ public class ${JavaModName} {
         <#if (types.tabs![])?has_content>
         ${package}.init.${JavaModName}Tabs.load();
         </#if>
+        <#if (types.fluids![])?has_content>
+        ${package}.init.${JavaModName}Fluids.init();
+        </#if>
         <#if (types.items![])?has_content>
         ${package}.init.${JavaModName}Items.init();
         </#if>
         <#if (types.blocks![])?has_content>
         ${package}.init.${JavaModName}Blocks.init();
+        </#if>
+        <#if (types.plants![])?has_content>
+        ${package}.init.${JavaModName}Plants.init();
+        </#if>
+        <#if (types.tools![])?has_content>
+        ${package}.init.${JavaModName}Tools.init();
+        </#if>
+        <#if (types.armors![])?has_content>
+        ${package}.init.${JavaModName}Armors.init();
+        </#if>
+        <#if (types.enchantments![])?has_content>
+        ${package}.init.${JavaModName}Enchantments.init();
+        </#if>
+        <#if (types.potioneffects![])?has_content>
+        ${package}.init.${JavaModName}PotionEffects.init();
+        </#if>
+        <#if (types.recipes![])?has_content>
+        ${package}.init.${JavaModName}Recipes.init();
         </#if>
     }
 }

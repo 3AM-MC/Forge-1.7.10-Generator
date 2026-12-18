@@ -45,12 +45,44 @@
     <#if !mappedItem??>
         <#return "new ItemStack(Items.apple, " + amount + ")">
     <#elseif mcItemIsCustom(mappedItem)>
-        <#assign elementName = mcItemRaw(mappedItem)?replace("CUSTOM:", "")>
+        <#assign rawCustom = mcItemRaw(mappedItem)?replace("CUSTOM:", "")>
+        <#assign elementName = rawCustom>
+        <#assign suffix = "">
+        <#if rawCustom?contains(".")>
+            <#assign elementName = rawCustom?keep_before_last(".")>
+            <#assign suffix = rawCustom?keep_after_last(".")>
+        </#if>
         <#assign element = (w.getWorkspace().getModElementByName(elementName))!"">
-        <#if element?has_content && (element.getTypeString() == "block" || element.getTypeString() == "plant")>
-            <#return "new ItemStack(" + package + ".init." + JavaModName + "Blocks." + element.getRegistryNameUpper() + ", " + amount + ")">
-        <#elseif element?has_content>
-            <#return "new ItemStack(" + package + ".init." + JavaModName + "Items." + element.getRegistryNameUpper() + ", " + amount + ")">
+        <#if element?has_content>
+            <#assign typeString = element.getTypeString()>
+            <#assign registryUpper = element.getRegistryNameUpper()>
+            <#if typeString == "plant">
+                <#return "new ItemStack(" + package + ".init." + JavaModName + "Plants." + registryUpper + ", " + amount + ")">
+            <#elseif typeString == "block">
+                <#return "new ItemStack(" + package + ".init." + JavaModName + "Blocks." + registryUpper + ", " + amount + ")">
+            <#elseif typeString == "tool">
+                <#return "new ItemStack(" + package + ".init." + JavaModName + "Tools." + registryUpper + ", " + amount + ")">
+            <#elseif typeString == "armor">
+                <#if suffix == "body">
+                    <#return "new ItemStack(" + package + ".init." + JavaModName + "Armors." + registryUpper + "_CHESTPLATE, " + amount + ")">
+                <#elseif suffix == "legs">
+                    <#return "new ItemStack(" + package + ".init." + JavaModName + "Armors." + registryUpper + "_LEGGINGS, " + amount + ")">
+                <#elseif suffix == "boots">
+                    <#return "new ItemStack(" + package + ".init." + JavaModName + "Armors." + registryUpper + "_BOOTS, " + amount + ")">
+                <#elseif suffix == "helmet">
+                    <#return "new ItemStack(" + package + ".init." + JavaModName + "Armors." + registryUpper + "_HELMET, " + amount + ")">
+                <#else>
+                    <#return "new ItemStack(Items.apple, " + amount + ")">
+                </#if>
+            <#elseif typeString == "fluid">
+                <#if suffix == "bucket">
+                    <#return "new ItemStack(" + package + ".init." + JavaModName + "Fluids." + registryUpper + "_BUCKET, " + amount + ")">
+                <#else>
+                    <#return "new ItemStack(Items.apple, " + amount + ")">
+                </#if>
+            <#else>
+                <#return "new ItemStack(" + package + ".init." + JavaModName + "Items." + registryUpper + ", " + amount + ")">
+            </#if>
         <#else>
             <#return "new ItemStack(Items.apple, " + amount + ")">
         </#if>

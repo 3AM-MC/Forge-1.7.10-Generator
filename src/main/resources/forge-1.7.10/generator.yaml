@@ -13,6 +13,8 @@ res_root: "@WORKSPACEROOT/src/main/resources"
 mod_assets_root: "@RESROOT/assets/@modid"
 item_textures_dir: "@MODASSETSROOT/textures/items"
 block_textures_dir: "@MODASSETSROOT/textures/blocks"
+effect_textures_dir: "@MODASSETSROOT/textures/mob_effect"
+armor_textures_dir: "@MODASSETSROOT/textures/models/armor"
 
 base_templates:
   - template: modbase/mod.java.ftl

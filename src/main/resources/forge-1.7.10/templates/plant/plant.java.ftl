@@ -1,0 +1,253 @@
+<#-- @formatter:off -->
+<#--
+  Forge 1.7.10 plant block.
+
+  Forge 1.7.10 has no block state system, so a plant is one metadata block
+  whose item form is the ItemBlock created by GameRegistry.registerBlock:
+
+    normal      cross-shaped plant (flowers, bushes, grass); BlockBush render type 1
+    sapling     cross-shaped sapling that grows into a vanilla oak tree
+                (BlockSapling with a single icon and metadata 0)
+    growapable  sugar-cane-like plant that grows upward on itself (BlockBush)
+    double      degrades to the normal cross-shaped plant because Forge 1.7.10
+                has no usable two-block plant layout for generated elements
+
+  Registration lives in the matching plants initializer; the block texture is
+  resolved through setBlockTextureName and the standard block icon pipeline.
+-->
+<#include "/creativeTabs.ftl">
+<#include "/plant/plantitems.ftl">
+
+<#assign plantType = (data.plantType!"normal")>
+<#assign isSapling = plantType == "sapling">
+<#assign isGrowapable = plantType == "growapable">
+<#assign creativeTabs = (data.creativeTabs)![]>
+<#assign defaultTab = "CreativeTabs.tabDecorations">
+<#assign stepSound = plantStepSound((data.soundOnStep)! "")>
+<#assign growapableMaxHeight = (data.growapableMaxHeight!3)>
+<#if growapableMaxHeight lt 1>
+    <#assign growapableMaxHeight = 1>
+</#if>
+
+<#-- Ground blocks from canBePlacedOn. Tags and non-block entries are skipped. -->
+<#assign groundExprs = []>
+<#list (data.canBePlacedOn)![] as allowed>
+    <#assign groundExpr = plantGroundExpr(allowed)>
+    <#if groundExpr?has_content>
+        <#assign groundExprs = groundExprs + [groundExpr]>
+    </#if>
+</#list>
+
+<#-- Optional custom drop and the amount that should be dropped. -->
+<#assign dropAmount = (data.dropAmount!1)>
+<#assign hasCustomDrop = plantItemUsable((data.customDrop)! "")>
+<#assign customDropCode = "">
+<#if hasCustomDrop>
+    <#assign customDropCode = plantItemStackCode((data.customDrop)! "", dropAmount)>
+</#if>
+
+<#-- Experience dropped when the plant is harvested. -->
+<#assign xpMin = (data.xpAmountMin!0)>
+<#assign xpMax = (data.xpAmountMax!0)>
+<#if xpMax lt xpMin>
+    <#assign xpMax = xpMin>
+</#if>
+
+package ${package}.block;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockSapling;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
+
+public class ${name}Block extends <#if isSapling>BlockSapling<#else>BlockBush</#if> {
+
+    public ${name}Block() {
+        super();
+        setBlockName("${modid}.${registryname}");
+        <#if data.texture?has_content>
+        setBlockTextureName("${data.texture.namespace()}:${data.texture.name()}");
+        <#else>
+        setBlockTextureName("${modid}:${registryname}");
+        </#if>
+        setCreativeTab(${creativeTabValue(creativeTabs, defaultTab)});
+        setHardness(${(data.hardness!0.0)?c}f);
+        setResistance(${(data.resistance!0.0)?c}f);
+        setStepSound(Block.${stepSound});
+        <#if (data.luminance!0) gt 0>
+        setLightLevel(${((data.luminance!0) / 15.0)?c}f);
+        </#if>
+        <#if (data.unbreakable)!false>
+        setBlockUnbreakable();
+        </#if>
+    }
+
+    <#if isSapling>
+    @SideOnly(Side.CLIENT)
+    private IIcon icon;
+
+    /**
+     * The sapling uses one icon for every metadata value. Vanilla BlockSapling
+     * expects six tree icons and writes an 8 bit on the metadata while growing,
+     * so the icon lookup must ignore the metadata.
+     */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int meta) {
+        return icon;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister reg) {
+        icon = reg.registerIcon(getTextureName());
+    }
+
+    @Override
+    public int damageDropped(int meta) {
+        return 0;
+    }
+    </#if>
+
+    <#if isSapling || (creativeTabs?size gt 1)>
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List list) {
+        <#if (creativeTabs?size gt 1)>
+        <#list creativeTabs as creativeTab>
+        if (tab == ${creativeTabValue([creativeTab], defaultTab)}) {
+            list.add(new ItemStack(itemIn, 1, 0));
+        }
+        </#list>
+        <#else>
+        if (tab == ${creativeTabValue(creativeTabs, defaultTab)}) {
+            list.add(new ItemStack(itemIn, 1, 0));
+        }
+        </#if>
+    }
+    </#if>
+
+    <#if isGrowapable || groundExprs?has_content>
+    /**
+     * Ground blocks this plant can stay on. Growable plants also accept
+     * themselves so that a column can be placed and stacked.
+     */
+    @Override
+    protected boolean canPlaceBlockOn(Block ground) {
+        return <#if isGrowapable>ground == this || </#if><#if groundExprs?has_content><#list groundExprs as groundExpr>ground == ${groundExpr}<#if groundExpr_has_next> || </#if></#list><#else>super.canPlaceBlockOn(ground)</#if>;
+    }
+    </#if>
+
+    <#if isGrowapable>
+
+    /**
+     * Grows the column upward by one block per random tick while the light
+     * level is high enough and the configured maximum height is not reached.
+     */
+    @Override
+    public void updateTick(World worldIn, int x, int y, int z, Random random) {
+        super.updateTick(worldIn, x, y, z, random);
+        if (worldIn.isRemote) {
+            return;
+        }
+        if (worldIn.getBlockLightValue(x, y + 1, z) < 9 || random.nextInt(8) != 0) {
+            return;
+        }
+        int height = 1;
+        while (y - height >= 0 && worldIn.getBlock(x, y - height, z) == this) {
+            height++;
+        }
+        if (height < ${growapableMaxHeight} && worldIn.isAirBlock(x, y + 1, z)) {
+            worldIn.setBlock(x, y + 1, z, this, 0, 3);
+        }
+    }
+    </#if>
+
+    <#if (data.isReplaceable)!false>
+    @Override
+    public boolean isReplaceable(IBlockAccess world, int x, int y, int z) {
+        return true;
+    }
+    </#if>
+
+    <#if ((data.flammability!0) gt 0)>
+    @Override
+    public int getFlammability(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
+        return ${data.flammability!0};
+    }
+    </#if>
+
+    <#if ((data.fireSpreadSpeed!0) gt 0)>
+    @Override
+    public int getFireSpreadSpeed(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
+        return ${data.fireSpreadSpeed!0};
+    }
+    </#if>
+
+    <#if hasCustomDrop>
+    @Override
+    public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
+        ArrayList<ItemStack> drops = new ArrayList<ItemStack>();
+        <#if !(dropAmount gt 0)>
+        // dropAmount is 0, so the plant drops nothing.
+        <#elseif customDropCode?has_content>
+        drops.add(${customDropCode});
+        <#else>
+        // The configured custom drop cannot be resolved on Forge 1.7.10 (for example a tag), so nothing is dropped.
+        </#if>
+        return drops;
+    }
+    </#if>
+
+    <#if xpMax gt 0>
+    @Override
+    public int getExpDrop(IBlockAccess world, int metadata, int fortune) {
+        return ${xpMin} + (int) (Math.random() * ${xpMax - xpMin + 1});
+    }
+    </#if>
+
+    /**
+     * Item form of the plant, registered by the plants initializer.
+     *
+     * Forge 1.7.10 only asks a block item about the creative tab returned by
+     * getCreativeTabToDisplayOn(). Returning every selected tab here lets one
+     * plant appear in several creative tabs; the block's getSubBlocks adds the
+     * stack for each matching tab.
+     */
+    public static class PlantItem extends ItemBlock {
+
+        public PlantItem(Block block) {
+            super(block);
+        }
+
+        @Override
+        public CreativeTabs[] getCreativeTabs() {
+            <#if (creativeTabs?size gt 1)>
+            return new CreativeTabs[] {
+                <#list creativeTabs as creativeTab>
+                ${creativeTabValue([creativeTab], defaultTab)}<#if creativeTab_has_next>,</#if>
+                </#list>
+            };
+            <#else>
+            return new CreativeTabs[] { ${creativeTabValue(creativeTabs, defaultTab)} };
+            </#if>
+        }
+    }
+}
+<#-- @formatter:on -->

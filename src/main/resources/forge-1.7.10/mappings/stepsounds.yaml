@@ -9,7 +9,8 @@ SAND: soundTypeSand
 SNOW: soundTypeSnow
 LADDER: soundTypeLadder
 ANVIL: soundTypeAnvil
-SLIME: soundTypeSlime
+# Minecraft 1.7.10 has no slime step sound; fall back to stone.
+SLIME: soundTypeStone
 PISTON: soundTypePiston
 
 # Lower-case aliases are used by the render smoke fixture and older workspace
@@ -25,5 +26,5 @@ sand: soundTypeSand
 snow: soundTypeSnow
 ladder: soundTypeLadder
 anvil: soundTypeAnvil
-slime: soundTypeSlime
+slime: soundTypeStone
 piston: soundTypePiston

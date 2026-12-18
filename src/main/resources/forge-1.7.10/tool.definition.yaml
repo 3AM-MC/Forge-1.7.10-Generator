@@ -1,0 +1,36 @@
+templates:
+  - template: tool/tool.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEItem.java"
+
+global_templates:
+  - template: tool/tools.init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameTools.java"
+
+base_types:
+  - item
+
+# Forge 1.7.10 tool surface.
+#
+# Implemented by tool/tool.java.ftl: toolType (Pickaxe, Axe, Spade, Hoe, Sword,
+# Shears, Fishing rod; every other value falls back to a plain durable Item),
+# texture, name, rarity, creativeTabs, efficiency, enchantability,
+# damageVsEntity, usageCount, blockDropsTier and repairItems.
+#
+# Everything listed below needs API or helpers that do not exist in 1.7.10
+# (JSON/OBJ item models, shields, attack speed, area mining, attribute
+# modifiers, item procedures) and is hidden so the UI cannot create behavior
+# that the template would silently drop.
+field_exclusions: [renderType, blockingRenderType, customModelName,
+                   blockingModelName, guiTexture, specialInformation,
+                   attackSpeed, glowCondition, immuneToFire,
+                   additionalDropCondition, blocksAffected,
+                   attributeModifiers, stayInGridWhenCrafting,
+                   damageOnCrafting, onRightClickedInAir,
+                   onRightClickedOnBlock, onCrafted, onEntityHitWith,
+                   onItemInInventoryTick, onItemInUseTick,
+                   onBlockDestroyedWithTool, onEntitySwing, onDroppedByPlayer,
+                   onItemEntityDestroyed]
+
+localizationkeys:
+  - key: item.@modid.@registryname.name
+    mapto: name

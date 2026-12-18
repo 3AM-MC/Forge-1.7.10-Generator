@@ -1,0 +1,58 @@
+templates:
+  - template: armor/armor.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEItem.java"
+
+global_templates:
+  - template: armor/armors.init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameArmors.java"
+
+base_types:
+  - item
+
+# Forge 1.7.10 armor set.
+#
+# Implemented by armor/armor.java.ftl: enableHelmet, enableBody, enableLeggings,
+# enableBoots and their textures, creativeTabs, armorTextureFile, the four piece
+# names, maxDamage (per-piece durability multiplier), damageValue* (damage
+# reduction per piece), enchantability, repairItems and rarity.
+#
+# Forge 1.7.10 ItemArmor only has four slots (helmet, chestplate, leggings,
+# boots) and an ArmorMaterial made of durability, damage reduction and
+# enchantability. Everything below belongs to 1.12.2+/1.20+ features (custom
+# armor models, item render types, translucency, fire immunity, glow, piglin
+# neutrality, armor tick procedures, special information, toughness, knockback
+# resistance, equip sounds, attribute modifiers) and is hidden so the UI cannot
+# create behavior that the template would silently drop.
+field_exclusions: [onHelmetTick, onBodyTick, onLeggingsTick, onBootsTick,
+                   helmetSpecialInformation, bodySpecialInformation,
+                   leggingsSpecialInformation, bootsSpecialInformation,
+                   helmetModelName, helmetModelPart, helmetModelTexture,
+                   bodyModelName, bodyModelPart, armsModelPartL, armsModelPartR,
+                   bodyModelTexture, leggingsModelName, leggingsModelPartL,
+                   leggingsModelPartR, leggingsModelTexture, bootsModelName,
+                   bootsModelPartL, bootsModelPartR, bootsModelTexture,
+                   helmetItemRenderType, helmetItemCustomModelName,
+                   bodyItemRenderType, bodyItemCustomModelName,
+                   leggingsItemRenderType, leggingsItemCustomModelName,
+                   bootsItemRenderType, bootsItemCustomModelName,
+                   helmetTranslucency, bodyTranslucency, leggingsTranslucency,
+                   bootsTranslucency, helmetImmuneToFire, bodyImmuneToFire,
+                   leggingsImmuneToFire, bootsImmuneToFire, helmetGlowCondition,
+                   bodyGlowCondition, leggingsGlowCondition, bootsGlowCondition,
+                   helmetPiglinNeutral, bodyPiglinNeutral, leggingsPiglinNeutral,
+                   bootsPiglinNeutral, toughness, knockbackResistance,
+                   equipSound, attributeModifiers]
+
+localizationkeys:
+  - key: item.@modid.@registryname_helmet.name
+    mapto: helmetName
+    condition: enableHelmet
+  - key: item.@modid.@registryname_chestplate.name
+    mapto: bodyName
+    condition: enableBody
+  - key: item.@modid.@registryname_leggings.name
+    mapto: leggingsName
+    condition: enableLeggings
+  - key: item.@modid.@registryname_boots.name
+    mapto: bootsName
+    condition: enableBoots
