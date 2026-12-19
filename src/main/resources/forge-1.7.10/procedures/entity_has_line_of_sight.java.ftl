@@ -1,0 +1,1 @@
+(${input$entity}.worldObj.rayTraceBlocks(Vec3.createVectorHelper(${input$entity}.posX, ${input$entity}.posY + ${input$entity}.getEyeHeight(), ${input$entity}.posZ), Vec3.createVectorHelper(${input$seenBy}.posX, ${input$seenBy}.posY + ${input$seenBy}.getEyeHeight(), ${input$seenBy}.posZ)) == null)

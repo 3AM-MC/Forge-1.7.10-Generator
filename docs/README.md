@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.11.115-beta` |
+| Plugin version | `2026.3-1.0.12.397-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -215,6 +215,27 @@ Generated keys follow the 1.7.10 lookup paths:
 The region part of the language file name must be upper case: 1.7.10 loads
 `assets/<modid>/lang/en_US.lang` and `zh_CN.lang` only.
 
+## Procedure and trigger notes
+
+Procedure elements are supported through MCreator's standard `procedures/` and
+`triggers/` template folders. The mod class calls the generated
+`<JavaModName>Procedures.register()` during pre-initialization; triggered
+procedures register their listener instances on `MinecraftForge.EVENT_BUS`,
+while plain procedures stay callable static methods.
+
+- Procedure blocks: 208 of the 506 core blocks have a 1.7.10 template and are
+  available in the editor. Blocks without a template are intentionally not
+  offered (they rely on APIs that 1.7.10 does not have).
+- Triggers: 42 of the 65 core triggers have a 1.7.10 event template. Triggers
+  without a template are intentionally not offered.
+- Variables: local, session, world and map scopes are available through the
+  generated `<JavaModName>Variables` helpers; player-persistent variables are
+  implemented with Forge `IExtendedEntityProperties`.
+- Block states are represented by the generated `MCBlockState` helper
+  (vanilla `Block` + metadata), because 1.7.10 has no `BlockState` class.
+- Types such as `Vec3`, `ActionResult` and `DamageSource` map to the closest
+  1.7.10 equivalents; modern-only types (data components, capabilities, loot
+  tables, datapack features and command contexts) remain unsupported.
 ## Project layout
 
 ```text
@@ -234,6 +255,9 @@ plugin-branch-2026.3/
       *.definition.yaml           mod element definitions
       mappings/                   name mappings and data lists
       templates/                  FreeMarker templates
+      procedures/                 Blockly procedure block templates
+      triggers/                   event trigger templates
+      variables/                  variable scope templates
       utils/                      shared template helpers
       workspacebase/              Gradle project template for generated mods
         run/options.txt           lighter default developer client options

@@ -1,8 +1,6 @@
-# Forge 1.7.10 potion effects.
-# Only the effects that exist in Minecraft 1.7.10 are mapped. Newer effect
-# names fall back to the speed effect so that combo boxes always hold a valid
-# selection.
+# Maps the effect data-list ids used by procedure blocks to Forge 1.7.10 Potion fields.
 _default: Potion.moveSpeed
+_mcreator_map_template: "@JavaModNamePotionEffects.@REGISTRYNAME"
 SPEED: Potion.moveSpeed
 SLOWNESS: Potion.moveSlowdown
 HASTE: Potion.digSpeed
@@ -11,6 +9,7 @@ STRENGTH: Potion.damageBoost
 INSTANT_HEALTH: Potion.heal
 INSTANT_DAMAGE: Potion.harm
 JUMP_BOOST: Potion.jump
+LEVITATION: Potion.jump
 NAUSEA: Potion.confusion
 REGENERATION: Potion.regeneration
 RESISTANCE: Potion.resistance
@@ -26,3 +25,10 @@ WITHER: Potion.wither
 HEALTH_BOOST: Potion.field_76434_w
 ABSORPTION: Potion.field_76444_x
 SATURATION: Potion.field_76443_y
+LUCK: Potion.field_76409_A
+UNLUCK: Potion.field_76405_D
+GLOWING: Potion.moveSpeed
+CONDUIT_POWER: Potion.waterBreathing
+DOLPHINS_GRACE: Potion.digSpeed
+SLOW_FALLING: Potion.jump
+DARKNESS: Potion.blindness

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.3-1.0.12.397-beta
+
+### New Content
+
+- Procedure mod elements can now be created, edited, saved and generated for
+  Forge 1.7.10 workspaces.
+- Added 208 procedure blocks covering control flow, world and block helpers,
+  entity helpers, item helpers, math and vector operations.
+- Added 42 event triggers, registered through the Forge 1.7.10 event bus, and
+  generated procedure entry points called during mod pre-initialization.
+- Added type, entity, enchantment, particle and game mode mappings used by
+  procedure code generation, together with local and global variable helpers.
 ## 2026.3-1.0.11.115-beta
 
 ### Changes

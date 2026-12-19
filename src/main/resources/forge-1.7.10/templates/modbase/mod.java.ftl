@@ -49,6 +49,9 @@ public class ${JavaModName} {
         <#if (types.recipes![])?has_content>
         ${package}.init.${JavaModName}Recipes.init();
         </#if>
+        <#if (types.procedures![])?has_content>
+        ${package}.init.${JavaModName}Procedures.register();
+        </#if>
     }
 }
 <#-- @formatter:on -->

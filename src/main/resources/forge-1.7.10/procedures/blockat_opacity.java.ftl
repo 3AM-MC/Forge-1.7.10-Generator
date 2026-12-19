@@ -1,0 +1,1 @@
+/*@int*/(world.getBlockLightOpacity((int) (${input$x}), (int) (${input$y}), (int) (${input$z})))

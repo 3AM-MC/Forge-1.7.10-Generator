@@ -1,0 +1,19 @@
+# Forge 1.7.10 mappings for procedure dependency and variable types.
+# These names are resolved through the "types" mapper used by MCreator's
+# dependency and variable code generators.
+_default: Object
+number: double
+string: String
+logic: boolean
+blockstate: MCBlockState
+itemstack: ItemStack
+direction: ForgeDirection
+world: World
+entity: Entity
+map: HashMap
+advancement: Object
+dimensiontype: Object
+actionresulttype: Object
+cmdcontext: Object
+damagesource: DamageSource
+vector: Vec3

@@ -1,0 +1,1 @@
+((${input$entity} instanceof EntityPlayer && (((EntityPlayer) ${input$entity}).capabilities.isCreativeMode == ("CREATIVE".equals("${generator.map(field$gamemode, "gamemodes")}") || "SPECTATOR".equals("${generator.map(field$gamemode, "gamemodes")}")))))

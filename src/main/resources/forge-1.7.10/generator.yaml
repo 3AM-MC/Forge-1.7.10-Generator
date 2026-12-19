@@ -31,6 +31,9 @@ base_templates:
   - template: elementinits/blocks.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBlocks.java"
     condition: "${(types.blocks![])?has_content}"
+  - template: modbase/mcblockstate.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/util/MCBlockState.java"
+    condition: "${(types.procedures![])?has_content}"
 
 language_file:
   format: keyvalue

@@ -1,0 +1,78 @@
+_default:
+  - Enchantment.efficiency
+  - efficiency
+_mcreator_map_template:
+  - "@JavaModNameEnchantments.@REGISTRYNAME"
+  - "@modid:@registryname"
+PROTECTION:
+  - Enchantment.protection
+  - protection
+FIRE_PROTECTION:
+  - Enchantment.fireProtection
+  - fire_protection
+FEATHER_FALLING:
+  - Enchantment.featherFalling
+  - feather_falling
+BLAST_PROTECTION:
+  - Enchantment.blastProtection
+  - blast_protection
+PROJECTILE_PROTECTION:
+  - Enchantment.projectileProtection
+  - projectile_protection
+RESPIRATION:
+  - Enchantment.respiration
+  - respiration
+AQUA_AFFINITY:
+  - Enchantment.aquaAffinity
+  - aqua_affinity
+THORNS:
+  - Enchantment.thorns
+  - thorns
+SHARPNESS:
+  - Enchantment.sharpness
+  - sharpness
+SMITE:
+  - Enchantment.smite
+  - smite
+BANE_OF_ARTHROPODS:
+  - Enchantment.baneOfArthropods
+  - bane_of_arthropods
+KNOCKBACK:
+  - Enchantment.knockback
+  - knockback
+FIRE_ASPECT:
+  - Enchantment.fireAspect
+  - fire_aspect
+LOOTING:
+  - Enchantment.looting
+  - looting
+EFFICIENCY:
+  - Enchantment.efficiency
+  - efficiency
+SILK_TOUCH:
+  - Enchantment.silkTouch
+  - silk_touch
+UNBREAKING:
+  - Enchantment.unbreaking
+  - unbreaking
+FORTUNE:
+  - Enchantment.fortune
+  - fortune
+POWER:
+  - Enchantment.power
+  - power
+PUNCH:
+  - Enchantment.punch
+  - punch
+FLAME:
+  - Enchantment.flame
+  - flame
+INFINITY:
+  - Enchantment.infinity
+  - infinity
+LUCK_OF_THE_SEA:
+  - Enchantment.luckOfTheSea
+  - luck_of_the_sea
+LURE:
+  - Enchantment.lure
+  - lure

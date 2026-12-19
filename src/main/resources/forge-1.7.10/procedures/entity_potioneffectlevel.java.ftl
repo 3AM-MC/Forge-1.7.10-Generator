@@ -1,0 +1,1 @@
+/*@int*/((${input$entity} instanceof EntityLivingBase && ((EntityLivingBase) ${input$entity}).getActivePotionEffect(${generator.map(field$potion, "effects")}) != null) ? ((EntityLivingBase) ${input$entity}).getActivePotionEffect(${generator.map(field$potion, "effects")}).getAmplifier() : -1)

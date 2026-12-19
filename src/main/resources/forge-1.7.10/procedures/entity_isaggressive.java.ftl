@@ -1,0 +1,1 @@
+(${input$entity} instanceof EntityMob || ${input$entity} instanceof EntitySlime || ${input$entity} instanceof EntityGhast || ${input$entity} instanceof EntityDragon || ${input$entity} instanceof EntityWither)
