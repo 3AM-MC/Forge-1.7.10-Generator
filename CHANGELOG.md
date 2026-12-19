@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026.3-1.0.16.802-beta
+
+### New Content
+
+- Added five procedure blocks that close the remaining gaps which can be
+  represented on 1.7.10: `world_data_biomeat_tag` checks the biome at a
+  position against common biome tag names through Forge's `BiomeDictionary`
+  (including the overworld, Nether and End tags); `world_data_israided`,
+  `block_is_waterloggable`, `entity_is_glowing` and
+  `entity_is_elytra_flying` are available as constant-false predicates because
+  those concepts do not exist in 1.7.10.
+- Added the `player_critical_hit` event trigger, implemented with Forge's
+  `AttackEntityEvent` and the vanilla 1.7.10 critical-hit condition. It exposes
+  the damage modifier (1.5 for a critical hit, otherwise 1.0) and the
+  `isvanillacritical` flag.
+
+### Changes
+
+- Procedure coverage is now 463 of 506 core blocks and trigger coverage is 52
+  of 65 core triggers. The remaining 43 procedure blocks and 13 triggers stay
+  unavailable because they depend on APIs that Forge 1.7.10 does not provide,
+  including numeric game rules.
+
 ## 2026.3-1.0.14.794-beta
 
 ### New Content

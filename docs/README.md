@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.15.795-beta` |
+| Plugin version | `2026.3-1.0.16.802-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -45,7 +45,7 @@ The generator is published at `status: dev`. Supported element coverage:
   cutting and smithing;
 - block and item mappings covering the full Minecraft 1.7.10 block and item
   sets, including metadata variants and the custom element types above.
-- procedure elements with 458 procedure blocks, 51 event triggers, local and
+- procedure elements with 463 procedure blocks, 52 event triggers, local and
   global variable helpers, control flow, math, world/block/entity/item/player
   queries and actions (see the procedure notes below for the remaining gaps);
 - biomes and dimensions (normal, void, Nether-like and End-like providers,
@@ -281,10 +281,10 @@ Procedure elements are supported through MCreator's standard `procedures/` and
 procedures register their listener instances on `MinecraftForge.EVENT_BUS`,
 while plain procedures stay callable static methods.
 
-- Procedure blocks: 458 of the 506 core blocks have a 1.7.10 template and are
+- Procedure blocks: 463 of the 506 core blocks have a 1.7.10 template and are
   available in the editor. Blocks without a template are intentionally not
   offered (they rely on APIs that 1.7.10 does not have).
-- Triggers: 51 of the 65 core triggers have a 1.7.10 event template. Triggers
+- Triggers: 52 of the 65 core triggers have a 1.7.10 event template. Triggers
   without a template are intentionally not offered.
 - Variables: local, session, world and map scopes are available through the
   generated `<JavaModName>Variables` helpers; player-lifetime variables live in
@@ -300,15 +300,30 @@ while plain procedures stay callable static methods.
   already mapped expression; generated procedure classes import the
   Minecraft and Forge types used by the supported blocks explicitly.
 - Known gaps: Energy/RF blocks and capabilities (9 blocks), block-state
-  property setter/getter helpers and tag checks (15 blocks), recipe/advancement
+  property setter/getter helpers and tag checks (14 blocks), recipe/advancement
   bookkeeping and run-function helpers, schematic placement, team visibility
-  helpers, `world_make_portal`, unsupported modern gamerule helpers and a few
-  item-only procedures account for the 48 unsupported procedure blocks.
-  Fourteen modern trigger families (crop growth, entity-block interaction,
+  helpers, `world_make_portal`, modern game rule and feature helpers and a few
+  modern-only entity/item procedures account for the 43 unsupported procedure
+  blocks. Numeric game rules do not exist in 1.7.10 (the engine only stores the
+  vanilla boolean rules), so the gamerule getter/setter blocks are not offered.
+  Thirteen modern trigger families (crop growth, entity-block interaction,
   equipment and hand switching, XP drops, entity griefing, taming, totems, farmland
-  trampling, critical hits, fishing success, left-clicking air, sapling glow
-  and village sieges) remain unsupported among the 14 trigger templates that
-  are not offered.
+  trampling, fishing success, left-clicking air, sapling glow and village sieges)
+  remain unsupported among the 13 trigger templates that are not offered.
+- Compatibility shims: features that do not exist in 1.7.10 are offered as
+  explicit false predicates or event approximations where that is more useful
+  than hiding them: `world_data_israided`, `block_is_waterloggable`,
+  `entity_is_glowing` and `entity_is_elytra_flying` always return false.
+  `world_data_biomeat_tag` maps the common modern biome tag names onto Forge's
+  `BiomeDictionary` types (`is_taiga` and `is_old_growth_taiga` to `CONIFEROUS`,
+  `is_badlands` to `MESA`, and the dimension tags `is_overworld`, `is_nether`
+  and `is_end` to the current dimension or Nether/End biome). The
+  `player_critical_hit` trigger is driven by Forge's `AttackEntityEvent`: it
+  fires when the player attacks a living target, recomputes the vanilla 1.7.10
+  critical-hit condition and exposes the resulting damage modifier
+  (`1.5` for a vanilla critical hit, otherwise `1.0`) and `isvanillacritical`;
+  cancelling the event cancels the whole attack, and there is no separate
+  post-hit critical event in 1.7.10.
 - Mixin-backed features: the only generated Mixin is the Nether biome override
   used when a biome enables `spawnBiomeNether`. The Mixin runtime is embedded
   and relocated per mod id, so an exported jar runs without installing a
