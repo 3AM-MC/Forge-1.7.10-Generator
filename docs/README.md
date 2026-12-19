@@ -46,9 +46,10 @@ The generator is published at `status: dev`. Supported element coverage:
 - block and item mappings covering the full Minecraft 1.7.10 block and item
   sets, including metadata variants and the custom element types above.
 
-Procedures and triggers, commands, dimensions, biomes, entities, GUIs, block
-entities and inventories, loot tables, structures, world generation and Mixin
-integration are not implemented yet.
+Procedures and the event triggers listed in the procedure notes below are
+supported, including their partial block set. Commands, dimensions, biomes,
+entities, GUIs, block entities and inventories, loot tables, structures, world
+generation and Mixin integration are not implemented yet.
 
 ## Element notes
 
@@ -236,6 +237,10 @@ while plain procedures stay callable static methods.
 - Types such as `Vec3`, `ActionResult` and `DamageSource` map to the closest
   1.7.10 equivalents; modern-only types (data components, capabilities, loot
   tables, datapack features and command contexts) remain unsupported.
+- Block inputs of procedure blocks resolve through the generator block
+  mapping regardless of whether the editor supplies an item value or an
+  already mapped expression; generated procedure classes import the
+  Minecraft and Forge types used by the supported blocks explicitly.
 ## Project layout
 
 ```text

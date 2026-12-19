@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.3-1.0.13.400-beta
+
+### Fixes
+
+- Procedure classes generated for Forge 1.7.10 now declare every Minecraft
+  and Forge type they use through explicit imports, so procedures that
+  reference blocks, worlds, players, chat messages or explosions compile
+  again in workspaces.
+- Block inputs in procedure blocks now resolve through the configured block
+  mapping both for plain generated expressions and for editor item values.
+  Vanilla blocks such as oak stairs, glowstone and red mushroom block are no
+  longer replaced by the default item when their code is generated.
+
 ## 2026.3-1.0.12.397-beta
 
 ### New Content
