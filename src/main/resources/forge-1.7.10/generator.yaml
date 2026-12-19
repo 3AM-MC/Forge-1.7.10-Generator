@@ -1,7 +1,7 @@
 name: Forge for @minecraft (@buildfileversion)
 status: dev
 buildfileversion: 10.13.4.1614
-subversion: 1 # force project base regeneration when the generator changes
+subversion: 2 # force project base regeneration when the generator changes
 
 gradle:
   run_client: runClient
@@ -15,6 +15,8 @@ item_textures_dir: "@MODASSETSROOT/textures/items"
 block_textures_dir: "@MODASSETSROOT/textures/blocks"
 effect_textures_dir: "@MODASSETSROOT/textures/mob_effect"
 armor_textures_dir: "@MODASSETSROOT/textures/models/armor"
+entity_textures_dir: "@MODASSETSROOT/textures/entities"
+structures_dir: "@MODASSETSROOT/structures"
 
 base_templates:
   - template: modbase/mod.java.ftl
@@ -34,6 +36,35 @@ base_templates:
   - template: modbase/mcblockstate.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/util/MCBlockState.java"
     condition: "${(types.procedures![])?has_content}"
+  - template: modbase/variableslist.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/util/@JavaModNameVariables.java"
+    condition: hasVariables()
+  - template: elementinits/serverwork.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameServerWork.java"
+    condition: "${(types.procedures![])?has_content}"
+  - template: elementinits/worldgen.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameWorldGen.java"
+    condition: "${(types.structures![])?has_content || (types.features![])?has_content}"
+  - template: loottable/loottables_init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameLootTables.java"
+  - template: modbase/mixins.json.ftl
+    writer: json
+    name: "@RESROOT/mixins.@modid.json"
+  - template: modbase/netherbiome_mixin.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/mixin/@JavaModNameNetherBiomeMixin.java"
+    condition: "${(types.biomes![])?has_content}"
+  - template: elementinits/biomes.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBiomes.java"
+    condition: "${(types.biomes![])?has_content}"
+  - template: elementinits/dimensions.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameDimensions.java"
+    condition: "${(types.dimensions![])?has_content}"
+  - template: elementinits/entities.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameEntities.java"
+    condition: "${(types.livingentities![])?has_content || (types.projectiles![])?has_content || (types.specialentities![])?has_content || (types.attributes![])?has_content}"
+  - template: elementinits/entityrenderers.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameEntityRenderers.java"
+    condition: "${(types.livingentities![])?has_content || (types.projectiles![])?has_content || (types.specialentities![])?has_content}"
 
 language_file:
   format: keyvalue

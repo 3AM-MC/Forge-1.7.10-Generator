@@ -1,0 +1,9 @@
+# Maps modern attribute data-list keys to attributes that exist on Forge 1.7.10 entities.
+# Values are fully qualified attribute fields; attributes introduced in later versions
+# resolve to an empty string so procedure templates can fall back safely.
+_default: ""
+MAX_HEALTH: net.minecraft.entity.SharedMonsterAttributes.maxHealth
+FOLLOW_RANGE: net.minecraft.entity.SharedMonsterAttributes.followRange
+KNOCKBACK_RESISTANCE: net.minecraft.entity.SharedMonsterAttributes.knockbackResistance
+MOVEMENT_SPEED: net.minecraft.entity.SharedMonsterAttributes.movementSpeed
+ATTACK_DAMAGE: net.minecraft.entity.SharedMonsterAttributes.attackDamage

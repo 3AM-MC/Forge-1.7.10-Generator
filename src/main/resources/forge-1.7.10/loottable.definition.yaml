@@ -1,0 +1,43 @@
+# Forge 1.7.10 loot table element.
+#
+# Forge 1.7.10 has no JSON loot tables and no loot table registry. Every Loot
+# Table element is compiled into WeightedRandomChestContent entries by the
+# generated <JavaModName>LootTables initializer, which is emitted once per
+# workspace as a global template and called from preInit.
+#
+# How the MCreator 2026.3 LootTable element maps onto 1.7.10:
+#   - "Type" and "loot table to modify" are both visible and used:
+#       * type "Chest" without a modifier, or any table whose name starts with
+#         "chests/": the table itself is injected into Forge ChestGenHooks. The
+#         table name (for example chests/simple_dungeon or
+#         chests/desert_pyramid) selects the 1.7.10 chest category; names
+#         without a 1.7.10 equivalent register a custom ChestGenHooks category
+#         under the table's resource location.
+#       * any table with "loot table to modify" set (lootTableToModify): the
+#         entries are added to the 1.7.10 chest category matching that target
+#         (for example minecraft:chests/simple_dungeon -> DUNGEON_CHEST).
+#       * every other type (Block, Entity, Fishing, ...) is not wired to a
+#         chest, but stays available through the generated LootTables API.
+#   - Pools, entry item stacks (including metadata/damage), min/max counts and
+#     weights are emitted as WeightedRandomChestContent entries.
+#   - ChestGenHooks has one flat weighted list per chest category, so pools and
+#     their roll ranges are flattened for vanilla chests. The generated API
+#     (getPoolContents / getRollRange / Table.roll) keeps the per-pool roll
+#     information for entities, structures and other generated code.
+#   - "empty" entries and weight 0 entries are skipped (1.7.10 chest content
+#     lists cannot hold an empty pick and zero total weight would break
+#     WeightedRandom); count ranges are clamped to at least 1.
+#   - Bonus rolls, enchantment levels, silk touch, fortune and explosion decay
+#     have no 1.7.10 chest-loot equivalent and are ignored.
+#
+# 2026.3's shared LootTableGUI creates the entry fortune/silk-touch controls
+# inside dynamic list entries; ModElementGUI's field-exclusion traversal only
+# follows component fields and cannot reach them, so these exclusions are
+# best-effort (as in the 1.12.2 generator).
+#
+# The initializer itself is registered in generator.yaml base_templates without
+# a condition: workspaces without loot tables still get an empty API class, so
+# the loot-table procedure blocks can always resolve <JavaModName>LootTables.
+
+field_exclusions: [Pool.Entry.silkTouchMode, Pool.Entry.affectedByFortune,
+                   Pool.Entry.explosionDecay]

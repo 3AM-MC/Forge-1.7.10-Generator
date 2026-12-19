@@ -3,4 +3,8 @@ scopes:
   local:
     init: ${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
     get: ${name}
-    set: ${name} = <#if value??>${opt.removeParentheses(value)}<#else>null</#if>;
+    set: ${name} = ${opt.removeParentheses(value)};
+  global_session:
+    init: public static Entity ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    get: ${package}.util.${JavaModName}Variables.${name}
+    set: ${package}.util.${JavaModName}Variables.${name} = ${opt.removeParentheses(value)};

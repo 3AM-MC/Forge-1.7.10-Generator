@@ -1,0 +1,32 @@
+templates:
+  - template: potion/potion.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/potion/@NAMEPotion.java"
+  - template: potion/potionitem.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/potion/@NAMEPotionItem.java"
+
+global_templates:
+  - template: elementinits/potions.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNamePotions.java"
+    condition: "${(types.potions![])?has_content}"
+
+localizationkeys:
+  - key: potion.@modid.@registryname
+    mapto: potionName
+  - key: item.@modid.@registryname.name
+    mapto: potionName
+
+# Forge 1.7.10 custom potion element.
+#
+# 1.7.10 has no potion registry: a custom Potion is a subclass of
+# net.minecraft.potion.Potion that receives a free id in Potion.potionTypes.
+# Because vanilla Items.potionitem only knows its own metadata values, every
+# potion element also gets a small drinkable ItemPotion subclass (own icon
+# rendering, own effect list, own display name) that is registered as a normal
+# item and appears in the Brewing creative tab.
+#
+# Not supported in 1.7.10 and hidden:
+#  - splashName / lingeringName / arrowName: no lingering potions, tipped
+#    arrows or custom splash-potion entity handling in 1.7.10 (vanilla splash
+#    processing reads Items.potionitem metadata directly).
+#  - showParticles: 1.7.10 PotionEffect cannot hide particles.
+field_exclusions: [splashName, lingeringName, arrowName]

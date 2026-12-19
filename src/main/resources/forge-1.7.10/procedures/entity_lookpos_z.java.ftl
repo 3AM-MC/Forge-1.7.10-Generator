@@ -1,0 +1,1 @@
+<#include "proc_ent_a_macros.ftl"><#assign _e = input$entity><#assign _d = input$maxdistance><#assign _ray = procEntARay(_e, _d, (field$fluid_mode!"NONE"), (field$block_mode!"OUTLINE"))>/*@int*/(((${_ray}) != null) ? (${_ray}).blockZ : 0)

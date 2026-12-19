@@ -1,22 +1,31 @@
 templates:
   - template: block/block.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"
+  - template: block/tileentity.java.ftl
+    condition: hasInventory
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/entity/@NAMEBlockEntity.java"
 
 base_types:
   - block
 
-# The first block batch intentionally supports only a plain full cube. Tile
-# entities, inventories, GUIs and per-tick callbacks stay hidden until their
-# 1.7.10 implementations exist.
+# Supported from the 2026.3 block schema: plain full cubes, block inventories
+# (TileEntity + IInventory), GUI binding (GUI element + IGuiHandler) and the
+# onRightClicked procedure hook.
+#
+# Still hidden on 1.7.10: non-cube render types, per-tick/random callbacks and
+# the ISidedInventory automation fields (inventoryOutSlotIDs, inventoryInSlotIDs,
+# inventoryAutomationTakeCondition, inventoryAutomationPlaceCondition).
 field_exclusions: [isNotColidable, hasTransparency, isFullCube, boundingBox,
                    renderType, customModelName, tileEntity, inventory,
-                   inventorySize, inventoryStackSize, guiBoundTo,
-                   openGUIOnRightClick, onBlockRightClicked, onBlockAdded,
-                   onNeighbourBlockChanges, onBlockDestroyedByPlayer,
-                   onBlockDestroyedByExplosion, onEntityWalk, onEntityCollides,
-                   onBlockPlacedBy, onBlockActivated, onBlockClicked,
-                   onRandomTick, onBlockTick, onBlockHarvested, isReplaceable,
-                   isFluid, useDrops, drop, colour]
+                   inventoryOutSlotIDs, inventoryInSlotIDs,
+                   inventoryAutomationTakeCondition,
+                   inventoryAutomationPlaceCondition, onBlockRightClicked,
+                   onBlockAdded, onNeighbourBlockChanges,
+                   onBlockDestroyedByPlayer, onBlockDestroyedByExplosion,
+                   onEntityWalk, onEntityCollides, onBlockPlacedBy,
+                   onBlockActivated, onBlockClicked, onRandomTick,
+                   onBlockTick, onBlockHarvested, isReplaceable, isFluid,
+                   useDrops, drop, colour]
 
 localizationkeys:
   - key: tile.@modid.@registryname.name

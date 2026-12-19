@@ -1,6 +1,34 @@
-defaultvalue: ""
+defaultvalue: '""'
 scopes:
   local:
     init: ${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
     get: ${name}
-    set: ${name} = <#if value??>${opt.removeParentheses(value)}<#else>null</#if>;
+    set: ${name} = ${opt.removeParentheses(value)};
+  global_session:
+    init: public static String ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    get: ${package}.util.${JavaModName}Variables.${name}
+    set: ${package}.util.${JavaModName}Variables.${name} = ${opt.removeParentheses(value)};
+  global_world:
+    init: public String ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = nbt.getString("${var.getName()}");
+    write: nbt.setString("${var.getName()}", ${var.getName()});
+    get: ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name}
+    set: |
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name} = ${opt.removeParentheses(value)};
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).markSyncDirty();
+  global_map:
+    init: public String ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = nbt.getString("${var.getName()}");
+    write: nbt.setString("${var.getName()}", ${var.getName()});
+    get: ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name}
+    set: |
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name} = ${opt.removeParentheses(value)};
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).markSyncDirty();
+  player_lifetime:
+    default: nbt.setString("${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: ${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}).getString("${name}")
+    set: ${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}).setString("${name}", ${opt.removeParentheses(value)});
+  player_persistent:
+    default: nbt.setString("${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: ${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}).getString("${name}")
+    set: ${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}).setString("${name}", ${opt.removeParentheses(value)});

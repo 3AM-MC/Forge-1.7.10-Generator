@@ -1,0 +1,20 @@
+# Maps modern villager profession ids to Forge 1.7.10 profession ids.
+# 1.7.10 has only five built-in professions: 0 farmer, 1 librarian, 2 priest,
+# 3 blacksmith, 4 butcher. Modern professions that were split out of these are
+# folded into their closest 1.7.10 counterpart. -1 means "not available" and
+# the trade handler is skipped.
+_default: -1
+ARMORER: 3
+BUTCHER: 4
+CARTOGRAPHER: 1
+CLERIC: 2
+FARMER: 0
+FISHERMAN: 0
+FLETCHER: 0
+LEATHERWORKER: 4
+LIBRARIAN: 1
+SHEPHERD: 0
+TOOLSMITH: 3
+WEAPONSMITH: 3
+NONE: -1
+WANDERINGTRADER: -1

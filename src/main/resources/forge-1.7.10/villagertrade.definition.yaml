@@ -1,0 +1,17 @@
+global_templates:
+  - template: elementinits/villagertrades.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameVillagerTrades.java"
+    condition: "${(types.villagertrades![])?has_content}"
+
+# Forge 1.7.10 villager trades.
+#
+# Trades are registered with VillagerRegistry.registerVillageTradeHandler as
+# IVillageTradeHandler instances that append MerchantRecipes to the recipe list
+# of the matching profession. Custom professions are resolved through the id
+# allocated by <JavaModName>VillagerProfessions.
+#
+# 1.7.10 has no trade levels, villager XP or price multipliers: every entry is
+# available as soon as the villager offers its recipes, and xp/priceMultiplier/
+# level are ignored. Wandering trader trades are skipped because 1.7.10 has no
+# wandering trader entity. Entries without a buy item or without an offer are
+# skipped.

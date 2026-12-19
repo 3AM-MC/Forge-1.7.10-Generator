@@ -1,0 +1,1 @@
+${input$entity}.getEntityData().setBoolean("${field$accessor!"data"}", ${input$value});

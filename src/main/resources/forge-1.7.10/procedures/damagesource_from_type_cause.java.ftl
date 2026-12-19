@@ -1,0 +1,1 @@
+/*@DamageSource*/(new net.minecraft.util.EntityDamageSource("${generator.map(field$damagetype, "damagesource_types")}", ${input$cause}))

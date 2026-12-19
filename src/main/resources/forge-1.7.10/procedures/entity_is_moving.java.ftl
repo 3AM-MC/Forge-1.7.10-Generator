@@ -1,0 +1,1 @@
+(${input$entity} instanceof EntityLivingBase && Math.abs(((EntityLivingBase) ${input$entity}).limbSwingAmount) > 0.01F)

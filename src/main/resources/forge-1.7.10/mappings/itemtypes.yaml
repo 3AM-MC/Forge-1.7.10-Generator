@@ -1,0 +1,22 @@
+# Maps the item type data-list ids to Forge 1.7.10 item classes used with instanceof checks.
+# java.lang.annotation.Annotation is an interface that no item implements, used for item types
+# that do not exist in 1.7.10.
+_default: java.lang.annotation.Annotation
+Sword: net.minecraft.item.ItemSword
+Pickaxe: net.minecraft.item.ItemPickaxe
+Axe: net.minecraft.item.ItemAxe
+Shovel: net.minecraft.item.ItemSpade
+Hoe: net.minecraft.item.ItemHoe
+Armor: net.minecraft.item.ItemArmor
+Banner: java.lang.annotation.Annotation
+Bed: net.minecraft.item.ItemBed
+Block: net.minecraft.item.ItemBlock
+Boat: net.minecraft.item.ItemBoat
+Bow: net.minecraft.item.ItemBow
+Crossbow: java.lang.annotation.Annotation
+Dye: net.minecraft.item.ItemDye
+Potion: net.minecraft.item.ItemPotion
+Shield: java.lang.annotation.Annotation
+SpawnEgg: net.minecraft.item.ItemMonsterPlacer
+Trident: java.lang.annotation.Annotation
+Tool: net.minecraft.item.ItemTool

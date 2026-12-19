@@ -1,0 +1,114 @@
+# Maps modern key-button ids (2026.3 data-list keys) to LWJGL 2 / Forge 1.7.10 input codes.
+# Values are emitted as Java int literals, so they can be passed straight to
+# net.minecraft.client.settings.KeyBinding (Keyboard key codes) or compared with
+# org.lwjgl.input.Mouse.getEventButton() for MOUSE* entries (0 = left, 1 = right, 2 = middle).
+_default: 0
+# Keyboard.KEY_NONE
+NONE: 0
+# Mouse buttons (handled through InputEvent.MouseInputEvent, not KeyBinding)
+MOUSELEFT: 0
+MOUSERIGHT: 1
+MOUSEMIDDLE: 2
+# Letters and digits
+A: 30
+B: 48
+C: 46
+D: 32
+E: 18
+F: 33
+G: 34
+H: 35
+I: 23
+J: 36
+K: 37
+L: 38
+M: 50
+N: 49
+O: 24
+P: 25
+Q: 16
+R: 19
+S: 31
+T: 20
+U: 22
+V: 47
+W: 17
+X: 45
+Y: 21
+Z: 44
+1: 2
+2: 3
+3: 4
+4: 5
+5: 6
+6: 7
+7: 8
+8: 9
+9: 10
+0: 11
+# Function keys (F1..F19; LWJGL 2 knows codes up to F19)
+F1: 59
+F2: 60
+F3: 61
+F4: 62
+F5: 63
+F6: 64
+F7: 65
+F8: 66
+F9: 67
+F10: 68
+F11: 87
+F12: 88
+F13: 100
+F14: 101
+F15: 102
+F16: 103
+F17: 104
+F18: 105
+F19: 106
+# Punctuation and editing keys
+APOSTROPHE: 40
+BACK: 14
+BACKSLASH: 43
+DECIMAL: 83
+DELETE: 211
+DIVIDE: 181
+DOWN: 208
+END: 207
+ENTER: 28
+EQUALS: 13
+ESCAPE: 1
+HOME: 199
+INSERT: 210
+LEFT: 203
+MINUS: 12
+PERIOD: 52
+RIGHT: 205
+SLASH: 53
+SPACE: 57
+TAB: 15
+UP: 200
+# Modifier and lock keys
+LCONTROL: 29
+RCONTROL: 157
+LSHIFT: 42
+RSHIFT: 54
+LWIN: 219
+RWIN: 220
+NUMLOCK: 69
+SCROLL: 70
+# Numeric keypad
+ADD: 78
+NUMPAD0: 82
+NUMPAD1: 79
+NUMPAD2: 80
+NUMPAD3: 81
+NUMPAD4: 75
+NUMPAD5: 76
+NUMPAD6: 77
+NUMPAD7: 71
+NUMPAD8: 72
+NUMPAD9: 73
+NUMPADCOMMA: 83
+NUMPADENTER: 156
+NUMPADEQUALS: 141

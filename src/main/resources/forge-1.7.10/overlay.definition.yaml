@@ -1,0 +1,26 @@
+templates:
+  - template: overlay.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/screens/@NAMEOverlay.java"
+
+global_templates:
+  - template: elementinits/overlays.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameOverlays.java"
+    condition: "${(types.overlays![])?has_content}"
+
+localizationkeys:
+  - fromlist: data.getFixedTextLabels()
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: getRenderText()
+
+# Forge 1.7.10 HUD overlay element.
+#
+# Overlays are rendered from RenderGameOverlayEvent.Post when the event type is
+# HELMET (after the hotbar and before chat). Only the in-game target is
+# supported: 1.7.10 has no general screen-render event that could be subscribed
+# to per overlay, so overlayTarget is hidden. gridSettings is a modern editor
+# helper without runtime effect and is hidden as well.
+#
+# Supported components: Image, Sprite, Label and EntityModel (drawn with
+# GuiInventory.func_147046_a). Texture paths follow the modern layout
+# assets/<modid>/textures/screens/<file>.
+field_exclusions: [overlayTarget, gridSettings]

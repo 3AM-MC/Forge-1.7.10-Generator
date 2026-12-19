@@ -1,0 +1,47 @@
+templates:
+  - template: livingentity/livingentity.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/entity/@NAMEEntity.java"
+  - template: livingentity/livingentity_renderer.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/renderer/@NAMERenderer.java"
+  - template: livingentity/livingentity_projectile.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/entity/@NAMEEntityProjectile.java"
+    condition: hasCustomProjectile()
+
+# Forge 1.7.10 living entity surface.
+#
+# Implemented by livingentity/livingentity.java.ftl:
+#   behaviour base (mobBehaviourType / aiBase / tameable / breedable / ridable),
+#   attributes (health, movementSpeed, attackStrength, followRange,
+#   knockbackResistance, armorBaseValue via getTotalArmorValue),
+#   stepHeight, mountedYOffset, xpAmount, mobDrop, fire immunity, equipment,
+#   sounds (vanilla legacy sound names), AI task list (Blockly, 1.7.10 AI
+#   classes only), custom ranged attack (arrow or generated custom projectile),
+#   spawn egg (vanilla 1.7.10 metadata egg colour pair), biome/dungeon spawning
+#   and all supported procedure triggers.
+#
+# Rendering: livingentity/livingentity_renderer.java.ftl picks a 1.7.10
+# ModelBase for every built-in model name (unknown names fall back to a biped).
+#
+# Hidden fields need APIs or concepts that Forge 1.7.10 does not have:
+#   boss bars, model layers / animations, custom Java models, datawatcher
+#   backed entity data entries, inventory GUIs, shields/offhand, armour
+#   toughness/knockback attacks, 1.12+ damage immunities, water breathing and
+#   pushing procedures, flying/water movement overrides, collision disabling,
+#   spawn egg item textures and JSON spawn egg models.
+unmodifiable_ai_bases: [Bat, Ghast, MagmaCube, Slime, Squid]
+
+localizationkeys:
+  - key: entity.@modid.@registryname.name
+    mapto: mobName
+
+field_exclusions: [guiBoundTo, inventorySize, inventoryStackSize, animations,
+                   modelLayers, visualScale, boundingBoxScale, transparentModelCondition,
+                   isShakingCondition, solidBoundingBox, isBoss, bossBarColor, bossBarType,
+                   equipmentOffHand, attackKnockback, immuneToArrows, immuneToFallDamage,
+                   immuneToCactus, immuneToDrowning, immuneToLightning, immuneToPotions,
+                   immuneToPlayer, immuneToExplosion, immuneToAnvil, immuneToWither,
+                   immuneToDragonBreath, immuneToTrident, raidSpawnsCount, raidCelebrationSound,
+                   sensitiveToVibration, vibrationSensitivityRadius, vibrationalEvents,
+                   canReceiveVibrationCondition, onReceivedVibration, spawnEggTexture,
+                   onInitialSpawn, rangedItemType, entityDataEntries, waterMob, flyingMob,
+                   breatheUnderwater, pushedByFluids, disableCollisions]

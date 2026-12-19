@@ -1,0 +1,30 @@
+templates:
+  - template: item/extension/dispensebehavior.java.ftl
+    condition: hasDispenseBehavior
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/extension/@NAMEItemExtension.java"
+
+global_templates:
+  - template: elementinits/fuels.java.ftl
+    condition: "${(types.itemextensions![])?has_content}"
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameFuels.java"
+  - template: elementinits/itemextensions.java.ftl
+    condition: "${(types.itemextensions![])?has_content}"
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameItemExtensions.java"
+
+# Forge 1.7.10 item extension element.
+#
+# Fuel: registered through cpw.mods.fml.common.IFuelHandler with
+# GameRegistry.registerFuelHandler. fuelPower (fixed value or procedure) is the
+# burn time in ticks; the optional fuelSuccessCondition can veto it. The
+# procedure sees the "itemstack" variable (the stack being burnt).
+#
+# Dispense behavior: registered on BlockDispenser.dispenseBehaviorRegistry via
+# putObject(item, IBehaviorDispenseItem). The procedure sees world, x, y, z
+# (dispenser position), direction (EnumFacing), position (IPosition in front
+# of the dispenser) and itemstack. On success the result itemstack procedure
+# (if it returns an itemstack) replaces the remaining stack; otherwise one
+# item is consumed. Dispenser sound and particles are kept.
+#
+# Not available in 1.7.10 and hidden:
+#  - compostLayerChance: no composter in 1.7.10
+field_exclusions: [compostLayerChance]

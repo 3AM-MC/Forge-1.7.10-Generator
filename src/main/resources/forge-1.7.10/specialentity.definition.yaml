@@ -1,0 +1,30 @@
+templates:
+  - template: specialentity/specialentity.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/entity/@NAMEEntity.java"
+  - template: specialentity/specialentity_item.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEItem.java"
+  - template: specialentity/specialentity_renderer.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/renderer/@NAMERenderer.java"
+
+base_types:
+  - item
+  - entity
+
+# Forge 1.7.10 special entity surface (boat-like rideable entities).
+#
+# Implemented by specialentity/specialentity.java.ftl: an EntityBoat subclass
+# with the element's entity texture, break-drop returning the generated item,
+# onTickUpdate and onPlayerCollidesWith procedures. The item template places
+# the boat from a ray trace like the vanilla 1.7.10 boat item, and the
+# renderer template extends RenderBoat with the element's entity texture.
+#
+# entityType values Boat / ChestBoat / Raft / ChestRaft all generate a plain
+# boat on 1.7.10: chest inventory storage and raft rendering do not exist
+# there. entityTexture/itemTexture are copied by MCreator to
+# textures/entities/<registryname>.png and textures/items/<registryname>.png
+# (the generator needs entity_textures_dir configured for the first one).
+localizationkeys:
+  - key: entity.@modid.@registryname.name
+    mapto: name
+  - key: item.@modid.@registryname.name
+    mapto: name

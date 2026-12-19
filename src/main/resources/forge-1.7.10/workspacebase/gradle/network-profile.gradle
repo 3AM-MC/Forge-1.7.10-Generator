@@ -60,6 +60,10 @@ repositories {
         name = 'ForgeMaven'
         url = forgeMavenUrl
     }
+    maven {
+        name = 'SpongePowered'
+        url = 'https://repo.spongepowered.org/maven'
+    }
 }
 
 if (profile == 'cn') {

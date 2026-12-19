@@ -1,0 +1,1 @@
+<#assign _e = input$entity><#assign _c = input$command>((${_e} instanceof net.minecraft.command.ICommandSender && (${_e}).worldObj instanceof WorldServer) ? String.valueOf(((WorldServer) (${_e}).worldObj).func_73046_m().getCommandManager().executeCommand((net.minecraft.command.ICommandSender) ${_e}, ${_c})) : "")

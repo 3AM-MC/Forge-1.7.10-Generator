@@ -2,5 +2,39 @@ defaultvalue: null
 scopes:
   local:
     init: ${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
-    get: ${name}
-    set: ${name} = <#if value??>${opt.removeParentheses(value)}<#else>null</#if>;
+    get: /*@ItemStack*/${name}
+    set: <#include "mcitems.ftl"> ${name} = ${mappedMCItemToItemStackCode(value, 1)};
+  global_session:
+    init: public static ItemStack ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    get: /*@ItemStack*/${package}.util.${JavaModName}Variables.${name}
+    set: <#include "mcitems.ftl"> ${package}.util.${JavaModName}Variables.${name} = ${mappedMCItemToItemStackCode(value, 1)};
+  global_world:
+    init: public ItemStack ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readItemStack(nbt, "${var.getName()}");
+    write: writeItemStack(nbt, "${var.getName()}", ${var.getName()});
+    get: /*@ItemStack*/${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name}
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name} = ${mappedMCItemToItemStackCode(value, 1)};
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).markSyncDirty();
+  global_map:
+    init: public ItemStack ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readItemStack(nbt, "${var.getName()}");
+    write: writeItemStack(nbt, "${var.getName()}", ${var.getName()});
+    get: /*@ItemStack*/${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name}
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name} = ${mappedMCItemToItemStackCode(value, 1)};
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).markSyncDirty();
+  player_lifetime:
+    default: writeItemStack(nbt, "${var.getName()}", null);
+    get: /*@ItemStack*/${package}.util.${JavaModName}Variables.readItemStack(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}")
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.writeItemStack(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}", ${mappedMCItemToItemStackCode(value, 1)});
+  player_persistent:
+    default: writeItemStack(nbt, "${var.getName()}", null);
+    get: /*@ItemStack*/${package}.util.${JavaModName}Variables.readItemStack(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}")
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.writeItemStack(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}", ${mappedMCItemToItemStackCode(value, 1)});

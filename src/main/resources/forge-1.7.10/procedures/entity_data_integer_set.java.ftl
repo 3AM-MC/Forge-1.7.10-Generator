@@ -1,0 +1,1 @@
+${input$entity}.getEntityData().setInteger("${field$accessor!"data"}", (int) (${input$value}));

@@ -1,0 +1,1 @@
+<#if field$hand == "RIGHT">true<#else>false</#if>

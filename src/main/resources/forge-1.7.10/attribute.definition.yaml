@@ -1,0 +1,14 @@
+global_templates:
+  - template: elementinits/attributes.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameAttributes.java"
+    condition: "${(attributes![])?has_content}"
+
+localizationkeys:
+  - key: attribute.name.@modid.@registryname
+    mapto: name
+
+# Forge 1.7.10 custom entity attribute element.
+#
+# elementinits/attributes.java.ftl creates a RangedAttribute per element and
+# registers it on the vanilla entity classes / players selected in the element
+# (addToAllEntities, addToPlayers, entities) through EntityEvent.EntityConstructing.

@@ -1,0 +1,23 @@
+global_templates:
+  - template: elementinits/gamerules.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameGameRules.java"
+    condition: "${(types.gamerules![])?has_content}"
+
+localizationkeys:
+  - key: gamerule.@modid.@registryname
+    mapto: displayName
+  - key: gamerule.@modid.@registryname.description
+    mapto: description
+
+# Forge 1.7.10 custom game rule element.
+#
+# 1.7.10 has no game rule registry: each world owns a GameRules instance with
+# string key/value pairs. A WorldEvent.Load listener adds every custom rule
+# (when not already present, so saved world values survive reloads) with its
+# default value. "Logic" rules store true/false, "Number" rules store the
+# integer value as string. The rule id is the element registry name, so it is
+# used with /gamerule <registryname> [value].
+#
+# category only groups rules in the modern gamerule screen; 1.7.10 has no such
+# screen, so it is hidden.
+field_exclusions: [category]

@@ -1,0 +1,1 @@
+<#assign _e = input$entity>(${_e} instanceof net.minecraft.command.ICommandSender && ((net.minecraft.command.ICommandSender) ${_e}).canCommandSenderUseCommand((int) (${input$permissionlevel}), ""))

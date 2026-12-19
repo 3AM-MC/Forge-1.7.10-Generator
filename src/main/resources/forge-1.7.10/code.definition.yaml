@@ -1,0 +1,20 @@
+templates:
+  - template: code.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/@NAME.java"
+
+global_templates:
+  - template: elementinits/customcode.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameCustomCode.java"
+    condition: "${(types.codes![])?has_content}"
+
+# Forge 1.7.10 custom code element.
+#
+# 2026.3's "code" element is a locked class skeleton generated in the mod root
+# package with a fixed event-subscriber structure and no editable data fields.
+# 1.7.10 has no annotation-driven @EventBusSubscriber, so the generated class
+# is a plain class in the root package whose instances are created and
+# registered on both the Forge event bus and the FML event bus by
+# <JavaModName>CustomCode.load() (called from mod pre-init). The user then
+# edits the locked class: instance methods annotated with @SubscribeEvent are
+# picked up automatically. The class is generated once like the modern code
+# element (MCreator locks code element files after their first build).

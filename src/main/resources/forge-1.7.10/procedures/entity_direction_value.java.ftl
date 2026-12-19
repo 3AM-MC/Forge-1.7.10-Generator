@@ -1,0 +1,1 @@
+net.minecraftforge.common.util.ForgeDirection.getOrientation((new int[]{3, 4, 2, 5})[net.minecraft.util.MathHelper.floor_double((double) ((${input$entity}).rotationYaw * 4.0F / 360.0F) + 0.5D) & 3])

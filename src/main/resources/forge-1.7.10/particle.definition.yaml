@@ -1,0 +1,26 @@
+templates:
+  - template: particle/particle.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/particle/@NAMEParticle.java"
+
+global_templates:
+  - template: elementinits/particles.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameParticles.java"
+    condition: "${(types.particles![])?has_content}"
+
+# Forge 1.7.10 custom particle element.
+#
+# The generated class extends net.minecraft.client.particle.EntityFX, draws
+# with a sprite from the block texture atlas (layer 1) and is added through
+# Minecraft.getMinecraft().effectRenderer.addEffect(...). The sprite is
+# registered during TextureStitchEvent.Pre under
+# <modid>:particle/<registryname> (texture file
+# assets/<modid>/textures/particle/<registryname>.png).
+#
+# Not available in 1.7.10 and therefore hidden:
+#  - angularVelocity / angularAcceleration / rotationProvider: EntityFX has no
+#    roll angle or rotation callback; particles are always camera aligned
+#  - canCollide: EntityFX has no collision flag
+#  - alwaysShow: EntityFX has no render-distance weight
+#  - renderType: the 1.7.10 particle renderer picks blending per layer
+#    (layer 1 = blocks atlas, alpha blended) and offers no per-particle choice
+field_exclusions: [angularVelocity, angularAcceleration, canCollide, alwaysShow, rotationProvider, renderType]

@@ -1,0 +1,37 @@
+templates:
+  - template: gui/gui.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/gui/@NAMEGui.java"
+  - template: gui/gui_messages.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/network/@NAMEGuiMessages.java"
+
+# Registered once for the whole mod when at least one GUI element exists. The
+# init class carries the GUI ids, the state channel and the IGuiHandler
+# registration; the handler resolves client windows through reflection.
+global_templates:
+  - template: elementinits/guis.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameGUIs.java"
+  - template: elementinits/gui_handler.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameGuiHandler.java"
+
+localizationkeys:
+  - fromlist: data.getFixedTextLabels()
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: getRenderText()
+  - fromlist: data.getFixedTooltips()
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: getRenderText()
+  - fromlist: data.getComponentsOfType('TextField')
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: placeholder
+  - fromlist: data.getComponentsOfType('Button')
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: text
+  - fromlist: data.getComponentsOfType('Checkbox')
+    key: gui.@modid.@registryname.@[getName()]
+    mapto: text
+  - fromlist: data.getComponentsOfType('Slider')
+    key: gui.@modid.@registryname.@[getName()]_prefix
+    mapto: prefix
+  - fromlist: data.getComponentsOfType('Slider')
+    key: gui.@modid.@registryname.@[getName()]_suffix
+    mapto: suffix

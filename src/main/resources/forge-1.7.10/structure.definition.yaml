@@ -1,0 +1,20 @@
+# Forge 1.7.10 structure element.
+#
+# MCreator 2026.3 structures are NBT templates placed through the modern
+# worldgen JSON system. Forge 1.7.10 has no structure template manager and no
+# data-driven structure registry, so the generator emits a plain IWorldGenerator
+# that loads the selected .nbt file from the mod assets at runtime:
+#   @SRCROOT/@BASEPACKAGEPATH/worldgen/@NAMEStructureGenerator.java
+#
+# Used fields: structure (NBT template name), spacing, separation,
+# restrictionBiomes, useStartHeight, startHeightMin, startHeightMax.
+# The template header documents what the 1.7.10 stamping approach cannot do
+# (terrain adaptation, jigsaw pools, block entity NBT, most block state
+# properties). The fields below have no 1.7.10 counterpart and are hidden.
+templates:
+  - template: structure/structure.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/worldgen/@NAMEStructureGenerator.java"
+
+field_exclusions: [projection, ignoredBlocks, terrainAdaptation, generationStep,
+                   surfaceDetectionType, startHeightProviderType, size,
+                   maxDistanceFromCenter, jigsawPools]

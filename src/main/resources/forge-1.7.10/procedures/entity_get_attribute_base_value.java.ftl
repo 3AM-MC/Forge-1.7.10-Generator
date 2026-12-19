@@ -1,0 +1,1 @@
+<#include "proc_ent_a_macros.ftl"><#assign _attr = procEntAAttr(generator.map(field$attribute, "attributes"))><#if _attr?has_content>(${input$entity} instanceof EntityLivingBase && ((EntityLivingBase) ${input$entity}).getEntityAttribute(${_attr}) != null ? ((EntityLivingBase) ${input$entity}).getEntityAttribute(${_attr}).getBaseValue() : 0)<#else>0</#if>

@@ -1,0 +1,14 @@
+# Maps MCreator mob spawning type ids to Forge 1.7.10 EnumCreatureType constants.
+#
+# 1.7.10 only knows four creature types (monster, creature, ambient and
+# waterCreature), so the newer waterAmbient / undergroundWaterCreature ids are
+# folded into waterCreature and "misc" (the 1.12.2 utility bucket) into creature.
+_default: EnumCreatureType.monster
+_mcreator_prefix: "CUSTOM:"
+monster: EnumCreatureType.monster
+creature: EnumCreatureType.creature
+ambient: EnumCreatureType.ambient
+waterCreature: EnumCreatureType.waterCreature
+waterAmbient: EnumCreatureType.waterCreature
+undergroundWaterCreature: EnumCreatureType.waterCreature
+misc: EnumCreatureType.creature

@@ -1,0 +1,1 @@
+/*@int*/(dimension instanceof Number ? ((Number) dimension).intValue() : 0)

@@ -3,6 +3,9 @@ package net.litqa.generator.forge1710.validator;
 import freemarker.template.Configuration;
 import freemarker.template.DefaultObjectWrapperBuilder;
 import freemarker.template.Template;
+import freemarker.cache.FileTemplateLoader;
+import freemarker.cache.MultiTemplateLoader;
+import freemarker.cache.TemplateLoader;
 
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +34,11 @@ public final class RenderSmoke {
         Path output = Path.of(args[1]);
 
         Configuration configuration = new Configuration(Configuration.VERSION_2_3_35);
-        configuration.setDirectoryForTemplateLoading(templates.toFile());
+        // Resolve like the generator does: element templates first, then the
+        // shared utility macros (procedures.java.ftl and friends) from utils/.
+        configuration.setTemplateLoader(new MultiTemplateLoader(new TemplateLoader[] {
+                new FileTemplateLoader(templates.toFile()),
+                new FileTemplateLoader(templates.getParent().resolve("utils").toFile()) }));
         configuration.setDefaultEncoding(StandardCharsets.UTF_8.name());
         configuration.setObjectWrapper(
                 new DefaultObjectWrapperBuilder(Configuration.VERSION_2_3_35).build());
@@ -555,6 +562,10 @@ public final class RenderSmoke {
     public static final class BlockWrapper {
         public ModElement getModElement() {
             return new ModElement("ruby_block", "Ruby");
+        }
+
+        public boolean getHasInventory() {
+            return false;
         }
     }
 

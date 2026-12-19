@@ -3,4 +3,32 @@ scopes:
   local:
     init: ${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
     get: ${name}
-    set: ${name} = <#if value??>${opt.removeParentheses(value)}<#else>null</#if>;
+    set: ${name} = ${opt.removeParentheses(value)};
+  global_session:
+    init: public static Vec3 ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    get: ${package}.util.${JavaModName}Variables.${name}
+    set: ${package}.util.${JavaModName}Variables.${name} = ${opt.removeParentheses(value)};
+  global_world:
+    init: public Vec3 ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readVector(nbt, "${var.getName()}");
+    write: writeVector(nbt, "${var.getName()}", ${var.getName()});
+    get: ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name}
+    set: |
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name} = ${opt.removeParentheses(value)};
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).markSyncDirty();
+  global_map:
+    init: public Vec3 ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readVector(nbt, "${var.getName()}");
+    write: writeVector(nbt, "${var.getName()}", ${var.getName()});
+    get: ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name}
+    set: |
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name} = ${opt.removeParentheses(value)};
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).markSyncDirty();
+  player_lifetime:
+    default: writeVector(nbt, "${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: ${package}.util.${JavaModName}Variables.readVector(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}")
+    set: ${package}.util.${JavaModName}Variables.writeVector(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}", ${opt.removeParentheses(value)});
+  player_persistent:
+    default: writeVector(nbt, "${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: ${package}.util.${JavaModName}Variables.readVector(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}")
+    set: ${package}.util.${JavaModName}Variables.writeVector(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}", ${opt.removeParentheses(value)});

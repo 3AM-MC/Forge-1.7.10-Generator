@@ -1,0 +1,1 @@
+<#assign _e = input$entity>((${_e}).riddenByEntity instanceof EntityLivingBase ? (${_e}).riddenByEntity : null)

@@ -2,5 +2,39 @@ defaultvalue: new MCBlockState(Blocks.air, 0)
 scopes:
   local:
     init: ${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
-    get: ${name}
-    set: ${name} = <#if value??>${opt.removeParentheses(value)}<#else>null</#if>;
+    get: /*@BlockState*/${name}
+    set: <#include "mcitems.ftl"> ${name} = ${mappedBlockToBlockStateCode(value)};
+  global_session:
+    init: public static MCBlockState ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    get: /*@BlockState*/${package}.util.${JavaModName}Variables.${name}
+    set: <#include "mcitems.ftl"> ${package}.util.${JavaModName}Variables.${name} = ${mappedBlockToBlockStateCode(value)};
+  global_world:
+    init: public MCBlockState ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readBlockState(nbt, "${var.getName()}");
+    write: writeBlockState(nbt, "${var.getName()}", ${var.getName()});
+    get: /*@BlockState*/${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name}
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).${name} = ${mappedBlockToBlockStateCode(value)};
+      ${package}.util.${JavaModName}Variables.GlobalWorld.get(${world!"world"}).markSyncDirty();
+  global_map:
+    init: public MCBlockState ${var.getName()} = ${var.getType().getDefaultValue(generator.getWorkspace())};
+    read: ${var.getName()} = readBlockState(nbt, "${var.getName()}");
+    write: writeBlockState(nbt, "${var.getName()}", ${var.getName()});
+    get: /*@BlockState*/${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name}
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).${name} = ${mappedBlockToBlockStateCode(value)};
+      ${package}.util.${JavaModName}Variables.GlobalMap.get(${world!"world"}).markSyncDirty();
+  player_lifetime:
+    default: writeBlockState(nbt, "${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: /*@BlockState*/${package}.util.${JavaModName}Variables.readBlockState(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}")
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.writeBlockState(${package}.util.${JavaModName}Variables.getPlayerLifetime(${entity}), "${name}", ${mappedBlockToBlockStateCode(value)});
+  player_persistent:
+    default: writeBlockState(nbt, "${var.getName()}", ${var.getType().getDefaultValue(generator.getWorkspace())});
+    get: /*@BlockState*/${package}.util.${JavaModName}Variables.readBlockState(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}")
+    set: |
+      <#include "mcitems.ftl">
+      ${package}.util.${JavaModName}Variables.writeBlockState(${package}.util.${JavaModName}Variables.getPlayerPersistent(${entity}), "${name}", ${mappedBlockToBlockStateCode(value)});

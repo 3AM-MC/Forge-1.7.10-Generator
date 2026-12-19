@@ -1,0 +1,1 @@
+/* 1.7.10 has no attack cooldown; nothing to reset. */

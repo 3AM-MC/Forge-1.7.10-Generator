@@ -1,0 +1,36 @@
+global_templates:
+  - template: elementinits/achievements.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameAchievements.java"
+    condition: "${(types.achievements![])?has_content}"
+
+localizationkeys:
+  - key: achievement.@modid.@registryname
+    mapto: achievementName
+  - key: achievement.@modid.@registryname.desc
+    mapto: achievementDescription
+
+# Forge 1.7.10 achievement element (static achievements).
+#
+# 1.7.10 achievements are stat objects (net.minecraft.stats.Achievement) listed
+# in the "Minecraft" achievement page. Every element becomes one registered
+# achievement whose icon, title, description and challenge ("special") frame
+# are honoured. Parent elements are linked when the parent is another custom
+# achievement; unknown/vanilla parents and cycles degrade to a root achievement.
+# Column/row positions are auto-assigned in element order because 1.7.10 needs
+# explicit coordinates and modern elements do not carry any.
+#
+# Granting: 1.7.10 has no datapack advancement triggers, so the Blockly JSON
+# trigger is not converted. Use the vanilla command
+#   /achievement give <player> achievement.<modid>.<registryname>
+# (requires permission level 2, e.g. cheats/op) or call
+#   player.triggerAchievement(<JavaModName>Achievements.<REGISTRYNAME_UPPER>)
+# from code. A procedure block for granting is not part of this generator yet.
+#
+# Not available in 1.7.10 and hidden:
+#  - background, disableDisplay, showPopup, announceToChat, hideIfNotCompleted:
+#    advancement display settings; 1.7.10 always shows the toast and has no
+#    custom background or hidden achievements
+#  - rewardLoot, rewardRecipes, rewardFunction, rewardXP: advancement rewards
+#  - triggerxml: Blockly advancement trigger converted to a JSON criterion;
+#    1.7.10 has no advancement trigger system
+field_exclusions: [background, disableDisplay, showPopup, announceToChat, hideIfNotCompleted, rewardLoot, rewardRecipes, rewardFunction, rewardXP, triggerxml]

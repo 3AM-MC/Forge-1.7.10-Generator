@@ -1,0 +1,1 @@
+<#if field$type == "SUCCESS">"SUCCESS"<#elseif field$type == "CONSUME">"CONSUME"<#elseif field$type == "PASS">"PASS"<#else>"FAIL"</#if>

@@ -4,6 +4,7 @@
 
   Registration is done once in preInit. No item form is generated separately:
   GameRegistry.registerBlock creates the ItemBlock and registers its renderer.
+  Blocks with an inventory also register their tile entity class here.
 -->
 package ${package}.init;
 
@@ -19,6 +20,11 @@ public class ${JavaModName}Blocks {
     public static void init() {
 <#list types.blocks as block>
         GameRegistry.registerBlock(${block.getModElement().getRegistryNameUpper()}, "${block.getModElement().getRegistryName()}");
+</#list>
+<#list types.blocks as block>
+<#if block.hasInventory>
+        GameRegistry.registerTileEntity(${package}.block.entity.${block.getModElement().getName()}BlockEntity.class, ${package}.${JavaModName}.MODID + ":${block.getModElement().getRegistryName()}");
+</#if>
 </#list>
     }
 }

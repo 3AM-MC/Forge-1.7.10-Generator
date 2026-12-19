@@ -1,0 +1,1 @@
+(${input$entity}.getEntityData().getBoolean("${field$accessor!"data"}"))

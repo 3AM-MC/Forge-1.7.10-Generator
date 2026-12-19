@@ -1,0 +1,23 @@
+# Forge 1.7.10 world generation feature element.
+#
+# MCreator 2026.3 feature elements are data-driven configured/placed feature
+# definitions. Forge 1.7.10 has no such registry, so the generator reads the
+# feature Blockly definition and emits a plain IWorldGenerator class:
+#   @SRCROOT/@BASEPACKAGEPATH/worldgen/@NAMEFeatureGenerator.java
+#
+# Supported feature blocks (see the template header for details):
+#   ore, scattered ore (WorldGenMinable), simple block, random patch of a
+#   simple block (with a block predicate condition), lake (water/lava) and
+#   no-op. Placement count, height range, rarity and biome restrictions are
+#   honoured when present. Feature types without a 1.7.10 equivalent stop
+#   generation with an explicit message.
+templates:
+  - template: feature/feature.java.ftl
+    condition: hasConfiguredFeature()
+    name: "@SRCROOT/@BASEPACKAGEPATH/worldgen/@NAMEFeatureGenerator.java"
+
+# The generation step controls placement ordering in the modern generator.
+# Forge 1.7.10 registers features with a fixed weight in the WorldGen
+# initializer; an additional per-element weight would not map to the modern
+# step names, so the field is hidden instead of being silently dropped.
+field_exclusions: [generationStep]

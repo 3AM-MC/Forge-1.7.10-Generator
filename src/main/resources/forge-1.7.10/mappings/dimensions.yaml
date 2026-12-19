@@ -1,0 +1,6 @@
+# Maps the dimension data-list ids used by procedure blocks to Forge 1.7.10 dimension ids.
+_default: 0
+Surface: 0
+Overworld: 0
+Nether: -1
+End: 1

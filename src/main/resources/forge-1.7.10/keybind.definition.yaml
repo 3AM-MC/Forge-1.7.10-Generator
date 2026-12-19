@@ -1,0 +1,20 @@
+global_templates:
+  - template: elementinits/keybindings.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameKeyMappings.java"
+    condition: "${(types.keybinds![])?has_content}"
+
+localizationkeys:
+  - key: key.@modid.@registryname
+    mapto: keyBindingName
+
+# Forge 1.7.10 key binding element.
+#
+# Registration uses cpw.mods.fml.client.registry.ClientRegistry and key/mouse
+# events are observed on FMLCommonHandler's event bus. The binding objects and
+# the listener live in a @SideOnly(Side.CLIENT) nested class which a common
+# init() method loads reflectively only when the side is CLIENT, so dedicated
+# servers never touch client-only classes.
+#
+# Forge 1.7.10 has no simple network channel here; the key procedures run on
+# the client thread. Procedures that need to change server state should be
+# written accordingly (see the report for details).

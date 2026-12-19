@@ -1,0 +1,26 @@
+# Maps modern advancement data-list keys to Forge 1.7.10 achievement stat ids.
+# 1.7.10 has no advancements; every value is the StatBase#statId of the closest
+# net.minecraft.stats.AchievementList achievement, written as a Java string literal.
+# Keys without a 1.7.10 counterpart are intentionally omitted and resolve to "".
+_default: '""'
+story/root: '"achievement.openInventory"'
+story/mine_stone: '"achievement.mineWood"'
+story/upgrade_tools: '"achievement.buildBetterPickaxe"'
+story/iron_tools: '"achievement.buildPickaxe"'
+story/smelt_iron: '"achievement.acquireIron"'
+story/lava_bucket: '"achievement.buildFurnace"'
+story/mine_diamond: '"achievement.diamonds"'
+story/enter_the_nether: '"achievement.portal"'
+story/enchant_item: '"achievement.enchantments"'
+story/enter_the_end: '"achievement.theEnd"'
+nether/return_to_sender: '"achievement.ghast"'
+nether/obtain_blaze_rod: '"achievement.blazeRod"'
+nether/summon_wither: '"achievement.spawnWither"'
+nether/brew_potion: '"achievement.potion"'
+nether/create_beacon: '"achievement.fullBeacon"'
+nether/create_full_beacon: '"achievement.fullBeacon"'
+end/kill_dragon: '"achievement.theEnd2"'
+adventure/kill_a_mob: '"achievement.killEnemy"'
+adventure/sniper_duel: '"achievement.snipeSkeleton"'
+adventure/adventuring_time: '"achievement.exploreAllBiomes"'
+husbandry/breed_an_animal: '"achievement.breedCow"'

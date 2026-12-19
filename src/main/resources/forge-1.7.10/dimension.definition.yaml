@@ -1,0 +1,76 @@
+# Forge 1.7.10 dimension element.
+#
+# A generated dimension consists of:
+#   - world/dimension/@NAMEWorldProvider.java   WorldProvider subclass
+#   - world/dimension/@NAMEBiomeProvider.java   deterministic biome layout
+#   - world/dimension/@NAMEChunkGenerator.java  vanilla terrain or void chunks
+#   - world/dimension/@NAMETeleporter.java      safe-surface arrival (optional)
+#   - block/@NAMEPortalBlock.java               frameless 2x3 portal (optional)
+#   - item/@NAMEItem.java                       portal igniter (optional)
+#   - init/@JavaModNameDimensions.java          runtime registration
+#
+# 1.7.10 has no dimension JSON, no registry names for dimensions and no data
+# pack worldgen settings, so the numeric dimension id and provider type id are
+# allocated at runtime by the generated initializer. Only fields that actually
+# change generated 1.7.10 code are kept here; everything else is hidden instead
+# of silently being dropped.
+templates:
+  - template: dimension/dimension.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/world/dimension/@NAMEWorldProvider.java"
+  - template: dimension/dimension_biomeprovider.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/world/dimension/@NAMEBiomeProvider.java"
+  - template: dimension/chunkgenerator.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/world/dimension/@NAMEChunkGenerator.java"
+  - template: dimension/teleporter.java.ftl
+    condition: enablePortal
+    name: "@SRCROOT/@BASEPACKAGEPATH/world/dimension/@NAMETeleporter.java"
+  - template: dimension/blockportal.java.ftl
+    condition: enablePortal
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEPortalBlock.java"
+  - template: dimension/portaltrigger.java.ftl
+    condition: hasIgniter()
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEItem.java"
+
+global_templates:
+  - template: elementinits/dimensions.java.ftl
+    condition: "${(dimensions![])?has_content}"
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameDimensions.java"
+
+# Not available / not implemented on Forge 1.7.10:
+#  - cave biomes, custom noise/aquifer settings and ore vein toggles: the
+#    generated chunk generator uses the vanilla 1.7.10 generators
+#    (ChunkProviderGenerate / Hell / End) or void chunks; filler/fluid/sea
+#    level are hard-coded there, so these fields are hidden.
+#  - skyType, custom skybox / sun / moon textures: no sky renderer is generated.
+#  - bedWorks: 1.7.10 ties sleeping to canRespawnHere().
+#  - piglin-safe / raid and monster spawn light limits: Nether/1.16+ concepts.
+#  - enter/leave dimension procedures: WorldProvider has no such callbacks in
+#    1.7.10 and no event listener is generated for them.
+#  - portal frame, particles and sound: the generated portal is frameless and
+#    reuses the vanilla portal block rendering/sounds.
+#  - portal make/use conditions and tick procedure: not wired into the simple
+#    igniter / collision teleport implementation.
+#  - infiniburnTag, sunHeightAffectsFog: no 1.7.10 counterpart.
+#  - doesWaterVaporize: Forge 1.7.10 WorldProvider has no such override; water
+#    evaporation is hard-coded in the vanilla nether/end world providers.
+#  - specialInformation: 1.7.10 has no in-game dimension information screen.
+field_exclusions: [biomesInDimensionCaves, mainFillerBlock, fluidBlock,
+                   seaLevel, generateOreVeins, generateAquifers,
+                   horizontalNoiseSize, verticalNoiseSize, skyType,
+                   enableCustomSkyboxTextures, skyboxTextureUp,
+                   skyboxTextureDown, skyboxTextureNorth, skyboxTextureSouth,
+                   skyboxTextureWest, skyboxTextureEast,
+                   enableCustomSunMoonTextures, sunTexture, moonTexture,
+                   sunHeightAffectsFog, infiniburnTag, bedWorks, piglinSafe,
+                   doesWaterVaporize,
+                   hasRaids, minMonsterSpawnLightLimit,
+                   maxMonsterSpawnLightLimit, monsterSpawnBlockLightLimit,
+                   onPlayerEntersDimension, onPlayerLeavesDimension,
+                   portalFrame, portalParticles, portalSound, portalTexture,
+                   specialInformation, portalMakeCondition, portalUseCondition,
+                   whenPortaTriggerlUsed, onPortalTickUpdate]
+
+localizationkeys:
+  - key: item.@modid.@registryname.name
+    mapto: igniterName
+    condition: hasIgniter()

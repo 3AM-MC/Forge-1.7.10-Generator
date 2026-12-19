@@ -1,0 +1,1 @@
+/*@int*/((${input$entity} instanceof EntityPlayerMP && !(${input$entity}.worldObj.isRemote)) ? (((EntityPlayerMP) ${input$entity}).getBedLocation((${input$entity}).dimension) != null ? ((EntityPlayerMP) ${input$entity}).getBedLocation((${input$entity}).dimension).posY : (${input$entity}).worldObj.getWorldInfo().getSpawnY()) : 0)

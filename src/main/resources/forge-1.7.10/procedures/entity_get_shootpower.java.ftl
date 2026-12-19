@@ -1,0 +1,1 @@
+<#assign _p = input$projectile_entity>/*@float*/(${_p} instanceof net.minecraft.entity.projectile.EntityArrow || ${_p} instanceof net.minecraft.entity.projectile.EntityThrowable || ${_p} instanceof net.minecraft.entity.projectile.EntityFireball ? (float) Math.sqrt((${_p}).motionX * (${_p}).motionX + (${_p}).motionY * (${_p}).motionY + (${_p}).motionZ * (${_p}).motionZ) : 0F)

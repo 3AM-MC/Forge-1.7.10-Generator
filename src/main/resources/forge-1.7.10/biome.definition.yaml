@@ -1,0 +1,38 @@
+templates:
+  - template: biome/biome.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/world/biome/@NAMEBiome.java"
+
+global_templates:
+  - template: elementinits/biomes.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBiomes.java"
+    condition: "${(biomes![])?has_content}"
+
+localizationkeys:
+  - key: biome.@modid.@registryname
+    mapto: name
+
+# Forge 1.7.10 biomes are BiomeGenBase subclasses stored in a fixed 256 slot
+# table indexed by a numeric biome id, and its decoration / spawning API is far
+# smaller than the modern one. Only fields with a real 1.7.10 counterpart are
+# kept here; the rest are hidden so a generated biome never silently drops a
+# configured behaviour. Details and the 1.7.10 approximations are documented in
+# the biome template header and in the generator report.
+#  - scenery colours (fog, water fog, dry foliage), ambient sounds, particles
+#  - climate / feature placement flags (genDepth, defaultFeatures, structure
+#    toggles, ocean ruins, ruined portals, villageType is supported)
+#  - custom tree designer fields: 1.7.10 only offers vanilla tree generators
+#  - cave biome-injection flag: World#getBiomeGenForCoords has no Y coordinate
+#    in 1.7.10, so a biome cannot be limited to cave layers
+#    (spawnInCaves). spawnBiomeNether IS supported through the generated
+#    NetherBiomeMixin (see templates/modbase/netherbiome_mixin.java.ftl).
+field_exclusions: [underwaterBlock, fogColor, waterFogColor, dryFoliageColor,
+                   music, moodSound, moodSoundDelay, spawnParticles,
+                   particleToSpawn, particlesProbability, genDepth,
+                   defaultFeatures, spawnMineshaft, spawnMineshaftMesa,
+                   spawnPillagerOutpost, spawnDesertPyramid, spawnSwampHut,
+                   spawnIgloo, spawnOceanMonument, spawnShipwreck,
+                   spawnShipwreckBeached, spawnBuriedTreasure, oceanRuinType,
+                   spawnNetherBridge, spawnNetherFossil, spawnBastionRemnant,
+                   spawnEndCity, spawnRuinedPortal, spawnWoodlandMansion,
+                   spawnJungleTemple, treeType, minHeight, treeStem,
+                   treeBranch, treeVines, treeFruits, spawnInCaves]

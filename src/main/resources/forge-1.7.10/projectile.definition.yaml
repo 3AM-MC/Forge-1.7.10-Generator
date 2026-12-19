@@ -1,0 +1,20 @@
+templates:
+  - template: projectile/projectile.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/entity/@NAMEEntity.java"
+  - template: projectile/projectile_renderer.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/renderer/@NAMERenderer.java"
+
+base_types:
+  - entity
+
+# Forge 1.7.10 projectile surface.
+#
+# Implemented by projectile/projectile.java.ftl: a throwable projectile based on
+# EntityThrowable with projectileItem (item sprite shown by RenderSnowball),
+# power, damage, knockback, showParticles (critical particles), igniteFire,
+# disableGravity, disableDiscarding (sticks to blocks), actionSound and the
+# onHitsBlock / onHitsPlayer / onHitsEntity / onFlyingTick procedure triggers.
+#
+# Custom Java projectile models (entityModel + customModelTexture) are 1.12+
+# only and are hidden.
+field_exclusions: [entityModel, customModelTexture]

@@ -1,0 +1,1 @@
+(${input$entity}.isEntityAlive() && !${input$entity}.isEntityInvulnerable())

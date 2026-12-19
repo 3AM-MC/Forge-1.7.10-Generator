@@ -1,0 +1,35 @@
+# Forge 1.7.10 command element.
+#
+# Every Command element becomes a CommandBase (ICommand) class in
+# <package>.command. <JavaModName>Commands holds the registration hooks:
+#   - load() runs from preInit and registers CLIENTSIDE commands on the client
+#     through ClientCommandHandler;
+#   - registerServerCommands(FMLServerStartingEvent) runs from the mod's
+#     FMLServerStartingEvent handler and registers every non-client command
+#     with the server command manager (STANDARD on both sides, MULTIPLAYER_ONLY
+#     on dedicated servers, SINGLEPLAYER_ONLY on singleplayer/LAN).
+# CommandParameters stores the latest sender and raw arguments for the
+# command_executed trigger and the 1.12.2-style command parameter helpers.
+#
+# Command behaviour is attached with procedures using the command_executed
+# trigger (Forge posts CommandEvent before the ICommand's processCommand runs),
+# exactly like on 1.12.2. 2026.3 command arguments are Brigadier based
+# (1.13+), so the argument editor is hidden and argscode is not emitted.
+templates:
+  - template: command/command.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/command/@NAMECommand.java"
+
+global_templates:
+  - template: command/commandparameters.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/command/CommandParameters.java"
+    condition: "${(types.commands![])?has_content}"
+  - template: command/commands_init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameCommands.java"
+    condition: "${(types.commands![])?has_content}"
+  - template: command/clientcommands_init.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameClientCommands.java"
+    condition: "${(types.commands![])?has_content}"
+
+# 2026.3 command arguments use Brigadier (1.13+). The 1.7.10 backend registers
+# the base command and exposes raw args; hide the unsupported argument editor.
+field_exclusions: [argsxml]

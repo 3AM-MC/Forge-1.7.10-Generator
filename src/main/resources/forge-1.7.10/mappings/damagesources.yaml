@@ -1,0 +1,54 @@
+# Maps the damage source data-list ids to Forge 1.7.10 DamageSource expressions.
+# Damage types added after 1.7.10 use a custom DamageSource with the closest vanilla flags.
+_default: new DamageSource("generic")
+GENERIC: DamageSource.generic
+IN_FIRE: DamageSource.inFire
+CAMPFIRE: DamageSource.inFire
+LIGHTNING_BOLT: new DamageSource("lightningBolt")
+ON_FIRE: DamageSource.onFire
+LAVA: DamageSource.lava
+HOT_FLOOR: new DamageSource("hotFloor").setFireDamage()
+SULFUR_CUBE_HOT: new DamageSource("hotFloor").setFireDamage()
+IN_WALL: DamageSource.inWall
+CRAMMING: new DamageSource("cramming").setDamageBypassesArmor()
+DROWN: DamageSource.drown
+STARVE: DamageSource.starve
+CACTUS: DamageSource.cactus
+FALL: DamageSource.fall
+ENDER_PEARL: new DamageSource("enderPearl")
+FLY_INTO_WALL: new DamageSource("flyIntoWall").setDamageBypassesArmor()
+OUT_OF_WORLD: DamageSource.outOfWorld
+MAGIC: DamageSource.magic
+WITHER: DamageSource.wither
+ANVIL: DamageSource.anvil
+FALLING_BLOCK: DamageSource.fallingBlock
+DRAGON_BREATH: new DamageSource("dragonBreath").setMagicDamage()
+DRYOUT: new DamageSource("dryout").setDamageBypassesArmor()
+SWEET_BERRY_BUSH: new DamageSource("sweetBerryBush")
+FREEZE: new DamageSource("freeze").setDamageBypassesArmor()
+FALLING_STALACTITE: new DamageSource("fallingStalactite").setDamageBypassesArmor()
+STALAGMITE: new DamageSource("stalagmite")
+STING: new DamageSource("sting")
+MOB_ATTACK: new DamageSource("mob")
+MOB_ATTACK_NO_AGGRO: new DamageSource("mob")
+PLAYER_ATTACK: new DamageSource("player")
+SPEAR: new DamageSource("spear")
+ARROW: new DamageSource("arrow").setProjectile()
+TRIDENT: new DamageSource("trident").setProjectile()
+MOB_PROJECTILE: new DamageSource("mob").setProjectile()
+SPIT: new DamageSource("mob").setProjectile()
+WIND_CHARGE: new DamageSource("windCharge").setProjectile()
+FIREWORKS: new DamageSource("fireworks").setExplosion()
+FIREBALL: new DamageSource("fireball").setProjectile().setFireDamage()
+UNATTRIBUTED_FIREBALL: new DamageSource("fireball").setProjectile().setFireDamage()
+WITHER_SKULL: new DamageSource("witherSkull").setProjectile()
+THROWN: new DamageSource("thrown").setProjectile()
+INDIRECT_MAGIC: new DamageSource("indirectMagic").setMagicDamage()
+THORNS: new DamageSource("thorns").setMagicDamage()
+EXPLOSION: new DamageSource("explosion").setExplosion()
+PLAYER_EXPLOSION: new DamageSource("explosion").setExplosion()
+SONIC_BOOM: new DamageSource("sonicBoom").setDamageBypassesArmor()
+BAD_RESPAWN_POINT: new DamageSource("badRespawnPoint").setExplosion()
+OUTSIDE_BORDER: new DamageSource("outsideBorder").setDamageBypassesArmor()
+GENERIC_KILL: new DamageSource("genericKill").setDamageBypassesArmor().setDamageAllowedInCreativeMode()
+MACE_SMASH: new DamageSource("maceSmash").setDamageBypassesArmor()

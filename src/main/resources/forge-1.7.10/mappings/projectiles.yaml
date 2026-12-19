@@ -1,0 +1,16 @@
+# Maps projectile data-list ids used by procedure blocks to the Forge 1.7.10
+# entity class that best matches the selected projectile. Projectiles that were
+# added after 1.7.10 resolve to the closest native projectile so the procedures
+# still emit a usable entity.
+_default: ""
+Snowball: net.minecraft.entity.projectile.EntitySnowball
+Egg: net.minecraft.entity.projectile.EntityEgg
+ExperienceBottle: net.minecraft.entity.item.EntityExpBottle
+EnderPearl: net.minecraft.entity.item.EntityEnderPearl
+Arrow: net.minecraft.entity.projectile.EntityArrow
+SpectralArrow: net.minecraft.entity.projectile.EntityArrow
+SmallFireball: net.minecraft.entity.projectile.EntitySmallFireball
+LargeFireball: net.minecraft.entity.projectile.EntityLargeFireball
+DragonFireball: net.minecraft.entity.projectile.EntityLargeFireball
+WitherSkull: net.minecraft.entity.projectile.EntityWitherSkull
+LlamaSpit: net.minecraft.entity.projectile.EntitySnowball

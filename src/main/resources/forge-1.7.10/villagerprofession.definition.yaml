@@ -1,0 +1,21 @@
+global_templates:
+  - template: elementinits/villagerprofessions.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameVillagerProfessions.java"
+    condition: "${(types.villagerprofessions![])?has_content}"
+
+localizationkeys:
+  - key: entity.villager.@modid.@registryname
+    mapto: displayName
+
+# Forge 1.7.10 custom villager profession.
+#
+# 1.7.10 uses numeric profession ids registered with VillagerRegistry. Each
+# element gets a free id starting at 100, a villager skin (client only) and is
+# made available to natural villager spawning through registerVillagerId.
+#
+# Not available in 1.7.10 and therefore hidden:
+#  - pointOfInterest: no POI / workstation system, professions are numbers
+#  - actionSound: no profession-specific sound events
+#  - hat: no hat layer in the 1.7.10 villager renderer
+#  - zombifiedProfessionTextureFile: no zombie villager professions
+field_exclusions: [pointOfInterest, actionSound, hat, zombifiedProfessionTextureFile]

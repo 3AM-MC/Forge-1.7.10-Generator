@@ -1,0 +1,129 @@
+# Forge 1.7.10 biome mappings.
+#
+# The keys are the MCreator 2026.3 biome data list entries (modern names), the
+# values are Java expressions for the matching static BiomeGenBase field. 1.7.10
+# has no biome registry and no resource locations, so the template uses these
+# expressions directly.
+#
+# Biomes that only exist in newer Minecraft versions are mapped to the closest
+# 1.7.10 vanilla biome so a dimension configuration that references them still
+# compiles and runs. Approximation choices are documented in the generator
+# report (caches/temp/reports/mix-dim.md).
+_default: BiomeGenBase.plains
+_mcreator_map_template: "@JavaModNameBiomes.@REGISTRYNAME"
+
+ocean: BiomeGenBase.ocean
+deep_ocean: BiomeGenBase.deepOcean
+frozen_ocean: BiomeGenBase.frozenOcean
+frozen_river: BiomeGenBase.frozenRiver
+river: BiomeGenBase.river
+
+plains: BiomeGenBase.plains
+sunflower_plains: BiomeGenBase.plains
+mutated_plains: BiomeGenBase.plains
+meadow: BiomeGenBase.plains
+snowy_tundra: BiomeGenBase.icePlains
+snowy_plains: BiomeGenBase.icePlains
+ice_spikes: BiomeGenBase.icePlains
+mutated_ice_flats: BiomeGenBase.icePlains
+snowy_mountains: BiomeGenBase.iceMountains
+snowy_slopes: BiomeGenBase.iceMountains
+frozen_peaks: BiomeGenBase.iceMountains
+jagged_peaks: BiomeGenBase.extremeHills
+stony_peaks: BiomeGenBase.extremeHills
+stony_shore: BiomeGenBase.stoneBeach
+stone_beach: BiomeGenBase.stoneBeach
+cold_beach: BiomeGenBase.coldBeach
+snowy_beach: BiomeGenBase.coldBeach
+beach: BiomeGenBase.beach
+beaches: BiomeGenBase.beach
+
+desert: BiomeGenBase.desert
+desert_hills: BiomeGenBase.desertHills
+mutated_desert: BiomeGenBase.desert
+
+forest: BiomeGenBase.forest
+flower_forest: BiomeGenBase.forest
+mutated_forest: BiomeGenBase.forest
+forest_hills: BiomeGenBase.forestHills
+dappled_forest: BiomeGenBase.forest
+birch_forest: BiomeGenBase.birchForest
+mutated_birch_forest: BiomeGenBase.birchForest
+birch_forest_hills: BiomeGenBase.birchForestHills
+mutated_birch_forest_hills: BiomeGenBase.birchForestHills
+roofed_forest: BiomeGenBase.roofedForest
+dark_forest: BiomeGenBase.roofedForest
+mutated_roofed_forest: BiomeGenBase.roofedForest
+pale_garden: BiomeGenBase.roofedForest
+cherry_grove: BiomeGenBase.forest
+grove: BiomeGenBase.taiga
+
+taiga: BiomeGenBase.taiga
+taiga_hills: BiomeGenBase.taigaHills
+mutated_taiga: BiomeGenBase.taiga
+taiga_cold: BiomeGenBase.coldTaiga
+cold_taiga: BiomeGenBase.coldTaiga
+taiga_cold_hills: BiomeGenBase.coldTaigaHills
+cold_taiga_hills: BiomeGenBase.coldTaigaHills
+mutated_taiga_cold: BiomeGenBase.coldTaiga
+redwood_taiga: BiomeGenBase.megaTaiga
+mega_taiga: BiomeGenBase.megaTaiga
+redwood_taiga_hills: BiomeGenBase.megaTaigaHills
+mega_taiga_hills: BiomeGenBase.megaTaigaHills
+mutated_redwood_taiga: BiomeGenBase.megaTaiga
+mutated_redwood_taiga_hills: BiomeGenBase.megaTaigaHills
+
+mountains: BiomeGenBase.extremeHills
+extreme_hills: BiomeGenBase.extremeHills
+smaller_extreme_hills: BiomeGenBase.extremeHillsEdge
+mutated_extreme_hills: BiomeGenBase.extremeHills
+extreme_hills_with_trees: BiomeGenBase.extremeHillsPlus
+mutated_extreme_hills_with_trees: BiomeGenBase.extremeHillsPlus
+
+swamp: BiomeGenBase.swampland
+swampland: BiomeGenBase.swampland
+mutated_swampland: BiomeGenBase.swampland
+mangrove_swamp: BiomeGenBase.swampland
+
+jungle: BiomeGenBase.jungle
+jungle_hills: BiomeGenBase.jungleHills
+mutated_jungle: BiomeGenBase.jungle
+jungle_edge: BiomeGenBase.jungleEdge
+mutated_jungle_edge: BiomeGenBase.jungleEdge
+bamboo_jungle: BiomeGenBase.jungle
+
+savanna: BiomeGenBase.savanna
+mutated_savanna: BiomeGenBase.savanna
+savanna_rock: BiomeGenBase.savannaPlateau
+savanna_plateau: BiomeGenBase.savannaPlateau
+mutated_savanna_rock: BiomeGenBase.savannaPlateau
+
+badlands: BiomeGenBase.mesa
+mesa: BiomeGenBase.mesa
+mutated_mesa: BiomeGenBase.mesa
+mesa_rock: BiomeGenBase.mesaPlateau_F
+wooded_badlands_plateau: BiomeGenBase.mesaPlateau_F
+mutated_mesa_rock: BiomeGenBase.mesaPlateau_F
+mesa_clear_rock: BiomeGenBase.mesaPlateau
+badlands_plateau: BiomeGenBase.mesaPlateau
+mutated_mesa_clear_rock: BiomeGenBase.mesaPlateau
+
+mushroom_fields: BiomeGenBase.mushroomIsland
+mushroom_island: BiomeGenBase.mushroomIsland
+mushroom_field_shore: BiomeGenBase.mushroomIslandShore
+mushroom_island_shore: BiomeGenBase.mushroomIslandShore
+
+nether: BiomeGenBase.hell
+nether_wastes: BiomeGenBase.hell
+warped_forest: BiomeGenBase.hell
+crimson_forest: BiomeGenBase.hell
+soul_sand_valley: BiomeGenBase.hell
+basalt_deltas: BiomeGenBase.hell
+
+the_end: BiomeGenBase.sky
+the_void: BiomeGenBase.plains
+void: BiomeGenBase.plains
+end_highlands: BiomeGenBase.sky
+end_midlands: BiomeGenBase.sky
+small_end_islands: BiomeGenBase.sky
+end_barrens: BiomeGenBase.sky
