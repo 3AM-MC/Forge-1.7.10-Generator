@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026.3-1.0.14.794-beta
+
+### New Content
+
+- Procedure and trigger coverage is now complete for everything Forge 1.7.10
+  can support: 458 procedure blocks and 51 event triggers, including world,
+  block, inventory, entity, item, NBT, command, loot, parameter and return
+  helpers.
+- Added ten procedure variable types with their generated helper classes and
+  mappings, plus mod element definitions for commands, GUIs, overlays, key
+  bindings, achievements, potions, particles, projectiles, living entities,
+  special entities, loot tables, structures, features, biomes, dimensions,
+  villager professions and trades, attributes, game rules, custom code and
+  item extensions.
+- Generated GUI containers, inventory handling, entity renderers, AI tasks,
+  biome and dimension registration, and world generation features are now
+  wired into the mod base and element initializers.
+- Mixin support is embedded in the generated workspace build: a non-obfuscated
+  Mixin jar is emitted with the mod, with the companion Mixin configuration
+  and the Nether biome tweak used by generated dimensions.
+
+### Changes
+
+- The mod base now uses a single unconditional mod instance, initializes GUIs
+  only when GUI elements exist, and registers every generated element family
+  from one guarded initialization sequence.
+- Global variable support is now initialized only when the workspace actually
+  defines global variables, so workspaces without variables generate without
+  template warnings.
+- Documentation and element notes in the plugin repository describe the new
+  element families, procedure and trigger coverage, code generation details,
+  and the remaining unsupported blocks and triggers for this legacy platform.
+
+### Fixes
+
+- Procedure and trigger templates generated during a full workspace
+  regeneration now use the configured block mappings, explicit imports and
+  helper initializers, so the regenerated test workspace compiles cleanly.
+- Biome and dimension templates no longer rely on features that are absent
+  from the Forge 1.7.10 runtime; portal teleportation, chunk providers and
+  portal triggers use the legacy APIs.
+
 ## 2026.3-1.0.13.400-beta
 
 ### Fixes
