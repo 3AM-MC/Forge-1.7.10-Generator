@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.3-1.0.15.795-beta
+
+### Changes
+
+- The plugin metadata now lists both project authors, `LitQA, LinLing`, as
+  configured in the project's global variables.
+
 ## 2026.3-1.0.14.794-beta
 
 ### New Content
