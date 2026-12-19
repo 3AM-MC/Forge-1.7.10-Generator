@@ -9,10 +9,25 @@
   the type marker comments used by MCreator (for example /*@ItemStack*/ or
   /*@BlockState*/). Those snippets must be embedded without extra wrapping.
 -->
+<#--
+  MCreator's FreeMarker wrapper exposes every Java String as a hash too, so
+  both ?is_hash and ?is_string are true for plain generated expressions.
+  Real MCItem beans are the only values that provide getUnmappedValue().
+-->
+<#function mcItemIsBean mappedItem>
+    <#if !mappedItem?? || !mappedItem?is_hash>
+        <#return false>
+    </#if>
+    <#if (mappedItem.getUnmappedValue)??>
+        <#return true>
+    </#if>
+    <#return false>
+</#function>
+
 <#function mcItemRaw mappedItem>
     <#if !mappedItem??>
         <#return "">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#assign raw = (mappedItem.getUnmappedValue())!"" >
         <#if raw?has_content>
             <#return raw>
@@ -30,7 +45,7 @@
 <#function mcItemMapped mappedItem index=0>
     <#if !mappedItem??>
         <#return "Items.apple">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#assign value = (mappedItem.getMappedValue(index))!"" >
         <#if value?has_content>
             <#return value>
@@ -48,7 +63,7 @@
 <#function mappedMCItemToItemStackCode mappedItem amount=1>
     <#if !mappedItem??>
         <#return "new ItemStack(Items.apple, " + amount + ")">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#if mcItemIsCustom(mappedItem)>
             <#return customMCItemToItemStackCode(mcItemRaw(mappedItem), amount)>
         </#if>
@@ -164,7 +179,7 @@
 <#function mappedBlockToBlock mappedItem>
     <#if !mappedItem??>
         <#return "Blocks.air">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#if mcItemIsCustom(mappedItem)>
             <#return customMCItemToBlock(mcItemRaw(mappedItem))>
         </#if>
@@ -235,7 +250,7 @@
 <#function mappedBlockToMeta mappedItem>
     <#if !mappedItem??>
         <#return "0">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#if mcItemIsCustom(mappedItem)>
             <#return "0">
         </#if>
@@ -295,7 +310,7 @@
 <#function mappedBlockToBlockStateCode mappedItem>
     <#if !mappedItem??>
         <#return "new MCBlockState(Blocks.air, 0)">
-    <#elseif mappedItem?is_hash>
+    <#elseif mcItemIsBean(mappedItem)>
         <#return "new MCBlockState(" + mappedBlockToBlock(mappedItem) + ", " + mappedBlockToMeta(mappedItem) + ")">
     <#elseif mappedItem?is_string>
         <#assign rawString = mappedItem?trim>
