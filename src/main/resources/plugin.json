@@ -6,7 +6,7 @@
     "name": "Minecraft Forge 1.7.10 Generator",
     "version": "${pluginVersion}",
     "description": "Forge generator for Minecraft 1.7.10.",
-    "author": "LitQA",
+    "author": "LitQA, LinLing",
     "credits": "Thanks Moegirl Deepseek for assistance. Based on the official Fabric-Generator-MCreator project.",
     "license": "CC BY-NC 4.0",
     "dependencies": []
