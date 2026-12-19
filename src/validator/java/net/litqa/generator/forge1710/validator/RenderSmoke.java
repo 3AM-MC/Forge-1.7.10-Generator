@@ -94,8 +94,76 @@ public final class RenderSmoke {
         render(configuration, root, "block/block.java.ftl", output.resolve("RubyBlock.java"));
 
         renderPlants(configuration, root, output);
+        renderToolAndBucket(configuration, root, templates, output);
 
         System.out.println("RENDER SMOKE PASSED: " + output.toAbsolutePath());
+    }
+
+    /**
+     * Renders the fishing rod and fluid bucket templates and checks the fixes
+     * for the custom rod identity and the empty bucket texture fallback.
+     */
+    private static void renderToolAndBucket(Configuration configuration, Map<String, Object> baseRoot,
+            Path templates, Path output) throws Exception {
+        Map<String, Object> toolData = new HashMap<>();
+        toolData.put("toolType", "Fishing rod");
+        toolData.put("rarity", "COMMON");
+        toolData.put("usageCount", 64);
+        toolData.put("efficiency", 2);
+        toolData.put("damageVsEntity", 1);
+        toolData.put("enchantability", 10);
+        toolData.put("texture", new Texture("ruby_rod"));
+        List<Object> toolTabs = new ArrayList<>();
+        toolTabs.add(new TabValue("TOOLS"));
+        toolData.put("creativeTabs", toolTabs);
+        toolData.put("repairItems", new ArrayList<>());
+        Map<String, Object> toolRoot = new HashMap<>(baseRoot);
+        toolRoot.put("data", toolData);
+        toolRoot.put("name", "Ruby");
+        toolRoot.put("registryname", "ruby_rod");
+        String toolCode = render(configuration, toolRoot, "tool/tool.java.ftl",
+                output.resolve("RubyRodItem.java"));
+        require(toolCode.contains("extends ItemFishingRod"), "A fishing rod must extend ItemFishingRod");
+        require(toolCode.contains("register.registerIcon(this.getIconString())"),
+                "A fishing rod must register its own base icon");
+        require(toolCode.contains("registerIcons(net.minecraft.client.renderer.texture.IIconRegister register)"),
+                "A fishing rod must use the 1.7.10 IIconRegister type for its icon callback");
+        require(toolCode.contains("return this.itemIcon;"),
+                "A fishing rod without a cast texture must reuse the base icon");
+        require(toolCode.contains("new FishHook(worldIn, player)"),
+                "A fishing rod must cast its own hook subclass");
+        require(toolCode.contains("extends EntityFishHook"), "The custom hook must extend EntityFishHook");
+        require(toolCode.contains("new ItemStack(Items.fishing_rod)"),
+                "The custom hook must present the vanilla rod identity during its update");
+        require(toolCode.contains("mainInventory[slot] = held;"),
+                "The custom hook must restore the original rod stack");
+
+        Map<String, Object> bucketData = new HashMap<>();
+        bucketData.put("textureBucket", "");
+        bucketData.put("rarity", "COMMON");
+        bucketData.put("creativeTabs", new ArrayList<>());
+        Map<String, Object> bucketRoot = new HashMap<>(baseRoot);
+        bucketRoot.put("data", bucketData);
+        bucketRoot.put("name", "FirstFluid");
+        bucketRoot.put("registryname", "first_fluid");
+        String bucketCode = render(configuration, bucketRoot, "fluid/fluidbucket.java.ftl",
+                output.resolve("FirstFluidBucket.java"));
+        require(bucketCode.contains("setTextureName(\"bucket_empty\");"),
+                "An empty fluid bucket texture must fall back to the vanilla bucket icon");
+        require(!bucketCode.contains("setTextureName(\"bucket\");"),
+                "An empty fluid bucket must not reference the missing bucket icon");
+
+        String buildScript = Files.readString(
+                templates.getParent().resolve("workspacebase/build.gradle"), StandardCharsets.UTF_8);
+        require(buildScript.contains("-XX:+UseG1GC"), "Development clients must use G1GC");
+        require(buildScript.contains("maxHeapSize = '2g'"), "Development client heap must stay bounded");
+
+        String runOptions = Files.readString(
+                templates.getParent().resolve("workspacebase/run/options.txt"), StandardCharsets.UTF_8);
+        require(runOptions.contains("renderDistance:5"), "Development clients must start with a light render distance");
+        require(runOptions.contains("fancyGraphics:false"), "Development clients must start with fast graphics");
+        require(runOptions.contains("mipmapLevels:2"), "Development clients must start with a light mipmap level");
+        require(runOptions.contains("enableVsync:false"), "Development clients must not be capped by vsync");
     }
 
     /**

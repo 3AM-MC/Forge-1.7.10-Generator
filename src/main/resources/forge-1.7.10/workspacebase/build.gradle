@@ -41,6 +41,18 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Development clients run alongside the IDE and Gradle daemon, so keep the
+// runtime heap bounded and use G1GC to avoid long pauses from the default
+// Java 8 collector when the heap grows.
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient' || name == 'runServer') {
+        minHeapSize = '512m'
+        maxHeapSize = '2g'
+        jvmArgs '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200',
+                '-XX:+UnlockExperimentalVMOptions', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20'
+    }
+}
+
 // mcreator.gradle is written by MCreator before Gradle is invoked.
 if (file('mcreator.gradle').exists()) {
     apply from: 'mcreator.gradle'

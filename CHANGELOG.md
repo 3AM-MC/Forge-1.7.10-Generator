@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026.3-1.0.11.115-beta
+
+### Changes
+
+- Development client runs now use a bounded G1 garbage-collected heap and
+  lighter default display options, so the test client stays responsive with
+  much lower memory use.
+- Fishing rods now keep their line out after casting until they are used again,
+  and both the idle and cast poses use the configured rod texture.
+- Empty fluid buckets now fall back to the vanilla empty bucket texture when no
+  custom bucket texture is configured.
+- New workspaces start with lighter display defaults in `run/options.txt`
+  (render distance 5, fast graphics, mipmap level 2, vertical sync off). The
+  defaults can be edited or removed from the workspace.
+
+### Fixes
+
+Fixed 4 bug(s).
+- The development client became progressively slow and memory hungry, to the
+  point of making the whole desktop stutter.
+- Fishing rods displayed a missing-item texture.
+- A cast fishing line snapped back immediately instead of staying out.
+- Empty fluid buckets displayed a missing-item texture.
+
 ## 2026.3-1.0.10.108-beta
 
 ### Fixes

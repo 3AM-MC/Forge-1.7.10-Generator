@@ -2,6 +2,6 @@
 build/
 caches/
 out/
-run/
+/run/
 *.iml
 .idea/

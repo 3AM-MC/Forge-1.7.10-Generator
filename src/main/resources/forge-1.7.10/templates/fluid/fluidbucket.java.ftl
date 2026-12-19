@@ -27,11 +27,11 @@ public class ${name}Bucket extends ItemBucket {
     public ${name}Bucket(Block block) {
         super(block);
         setUnlocalizedName("${modid}.${registryname}_bucket");
-        <#if data.textureBucket?has_content>
-        setTextureName("${data.textureBucket.format("%s:%s")}");
-        <#else>
-        setTextureName("bucket");
-        </#if>
+<#if data.textureBucket?has_content>
+setTextureName("${data.textureBucket.format("%s:%s")}");
+<#else>
+setTextureName("bucket_empty");
+</#if>
         setCreativeTab(${creativeTabValue((data.creativeTabs)![])});
         setMaxStackSize(1);
     }

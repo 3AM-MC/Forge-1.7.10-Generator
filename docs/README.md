@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.10.108-beta` |
+| Plugin version | `2026.3-1.0.11.115-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -58,6 +58,11 @@ integration are not implemented yet.
   when the bottom texture is empty) and the upper half uses the top texture.
 - **Shields** are durable items whose right-click use raises the shield and
   blocks damage through the Forge 1.7.10 item use action.
+- **Fishing rods** use the configured item texture for both the idle and the
+  cast icon. Casting spawns a hook owned by the custom rod; the line stays out
+  until the next right-click reels it in.
+- **Fluids**: an optional bucket uses the configured bucket texture, or the
+  vanilla empty bucket texture when no custom bucket texture is set.
 - **Recipes**: brewing is skipped because Forge 1.7.10 has no data-driven
   brewing registry. Recipe groups, recipe book categories and custom cooking
   times do not exist in 1.7.10 and are hidden.
@@ -144,6 +149,13 @@ A workspace created with an earlier plugin build must be recreated, or its
 `build.gradle`, `settings.gradle`, `gradle.properties` and `gradle/wrapper`
 files replaced with the current workspace base.
 
+The workspace base writes lighter first-run display defaults to
+`run/options.txt` (render distance 5, fast graphics, mipmap level 2, vertical
+sync off) so the development client launches smoothly on modest hardware. Edit
+or remove that file to use your own video settings. The generated `runClient`
+task uses a 512 MB to 2 GB G1-collected heap to keep memory use bounded while
+developing.
+
 ## Network and repositories
 
 Every generated workspace picks its repositories from a network profile, so a
@@ -224,6 +236,7 @@ plugin-branch-2026.3/
       templates/                  FreeMarker templates
       utils/                      shared template helpers
       workspacebase/              Gradle project template for generated mods
+        run/options.txt           lighter default developer client options
       workspace.gitignore
 ```
 

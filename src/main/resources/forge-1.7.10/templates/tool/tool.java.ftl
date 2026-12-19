@@ -81,6 +81,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
@@ -166,6 +167,72 @@ public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif 
     public ItemStack onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer player) {
         player.setItemInUse(itemStackIn, this.getMaxItemUseDuration(itemStackIn));
         return itemStackIn;
+    }
+</#if>
+<#if toolType == "Fishing rod">
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(net.minecraft.client.renderer.texture.IIconRegister register) {
+        this.itemIcon = register.registerIcon(this.getIconString());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public net.minecraft.util.IIcon func_94597_g() {
+        return this.itemIcon;
+    }
+
+    /**
+     * Casts this rod's own fish hook. Reeling in is delegated to the vanilla
+     * rod behaviour because it only interacts with the player's fishEntity.
+     */
+    @Override
+    public ItemStack onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer player) {
+        if (player.fishEntity != null) {
+            return super.onItemRightClick(itemStackIn, worldIn, player);
+        }
+        worldIn.playSoundAtEntity(player, "random.bow", 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+        if (!worldIn.isRemote) {
+            worldIn.spawnEntityInWorld(new FishHook(worldIn, player));
+        }
+        player.swingItem();
+        return itemStackIn;
+    }
+
+    /**
+     * Fish hook owned by this custom rod. Vanilla 1.7.10 removes a hook whose
+     * angler does not hold the exact vanilla fishing rod item, so the vanilla
+     * update is invoked with a temporary vanilla rod stack on the server side.
+     * The original stack is restored before control returns to the game.
+     */
+    public static class FishHook extends EntityFishHook {
+
+        public FishHook(World world) {
+            super(world);
+        }
+
+        public FishHook(World world, EntityPlayer angler) {
+            super(world, angler);
+        }
+
+        @Override
+        public void onUpdate() {
+            if (!worldObj.isRemote && field_146042_b != null) {
+                ItemStack held = field_146042_b.getCurrentEquippedItem();
+                if (held != null && held.getItem() instanceof ${name}Item) {
+                    int slot = field_146042_b.inventory.currentItem;
+                    field_146042_b.inventory.mainInventory[slot] = new ItemStack(Items.fishing_rod);
+                    try {
+                        super.onUpdate();
+                    } finally {
+                        field_146042_b.inventory.mainInventory[slot] = held;
+                    }
+                    return;
+                }
+            }
+            super.onUpdate();
+        }
     }
 </#if>
 <#if hasMultipleTabs>

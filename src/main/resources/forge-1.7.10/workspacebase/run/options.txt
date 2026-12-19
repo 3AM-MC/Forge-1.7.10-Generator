@@ -1,0 +1,10 @@
+bobView:false
+fboEnable:true
+renderDistance:5
+fancyGraphics:false
+enableVsync:false
+maxFps:260
+particles:0
+clouds:true
+ao:0
+mipmapLevels:2
