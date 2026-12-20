@@ -59,9 +59,36 @@ tasks.named('jar', Jar) {
     from('LICENSE') {
         into ''
     }
+    exclude 'META-INF/**'
     includeEmptyDirs = false
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+    doLast {
+        // Gradle always adds a manifest; the plugin archive whitelist does not allow META-INF.
+        def original = archiveFile.get().asFile
+        def cleaned = new File(original.parentFile, original.name + '.cleaned')
+        new java.util.zip.ZipInputStream(new FileInputStream(original)).withCloseable { zin ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(cleaned)).withCloseable { zout ->
+                def entry
+                while ((entry = zin.nextEntry) != null) {
+                    if (entry.name.startsWith('META-INF/')) {
+                        continue
+                    }
+                    zout.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                    byte[] buffer = new byte[8192]
+                    int length
+                    while ((length = zin.read(buffer)) > 0) {
+                        zout.write(buffer, 0, length)
+                    }
+                    zout.closeEntry()
+                }
+            }
+        }
+        original.delete()
+        if (!cleaned.renameTo(original)) {
+            throw new GradleException('Could not finalize plugin archive')
+        }
+    }
 }
 
 tasks.register('validateGenerator', JavaExec) {
