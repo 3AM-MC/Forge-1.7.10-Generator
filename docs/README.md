@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.16.802-beta` |
+| Plugin version | `2026.3-1.0.17.803-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -286,6 +286,9 @@ while plain procedures stay callable static methods.
   offered (they rely on APIs that 1.7.10 does not have).
 - Triggers: 52 of the 65 core triggers have a 1.7.10 event template. Triggers
   without a template are intentionally not offered.
+- Scheduled server work is initialized through a generated server-work helper
+  whose tick and world listener classes are public, so Forge's event bus can
+  dispatch their subscribed handlers after a world loads.
 - Variables: local, session, world and map scopes are available through the
   generated `<JavaModName>Variables` helpers; player-lifetime variables live in
   memory keyed by UUID and player-persistent variables are stored in Forge

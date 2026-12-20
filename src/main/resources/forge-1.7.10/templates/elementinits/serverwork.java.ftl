@@ -42,7 +42,9 @@ public final class ${JavaModName}ServerWork {
         }
     }
 
-    private static final class TickListener {
+    // FML invokes @SubscribeEvent methods through ASM-generated handler classes
+    // in another package, so the listener types themselves must be public.
+    public static final class TickListener {
         @SubscribeEvent
         public void onServerTick(TickEvent.ServerTickEvent event) {
             if (event.phase != TickEvent.Phase.END) {
@@ -79,7 +81,7 @@ public final class ${JavaModName}ServerWork {
         }
     }
 
-    private static final class WorldListener {
+    public static final class WorldListener {
         @SubscribeEvent
         public void onWorldUnload(WorldEvent.Unload event) {
             if (event.world != null && !event.world.isRemote && event.world.provider.dimensionId == 0) {

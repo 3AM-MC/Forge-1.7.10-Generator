@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.3-1.0.17.803-beta
+
+### Fixes
+
+- Fixed a crash while loading a world when the workspace contains scheduled
+  server work. The generated tick and world listener classes are now public,
+  so Forge's event bus can invoke their handlers instead of failing with an
+  access error for the generated server-work initializer.
+
 ## 2026.3-1.0.16.802-beta
 
 ### New Content
