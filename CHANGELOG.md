@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.3-1.0.20.860-beta
+
+### Fixes
+
+- Added 1.7.10 direction mappings for the core Direction Constant procedure
+  block, which now emits `ForgeDirection.EAST`, `WEST`, `SOUTH`, `NORTH`, `UP`
+  and `DOWN` instead of unresolved bare constant names in generated
+  procedures.
+- Mapped 1.7.10 blocks that have no item form (air, lit redstone lamp and ore,
+  melon and pumpkin stems, piston extension/head, powered and unpowered
+  comparators/repeaters, redstone wire, standing and wall signs, tripwire and
+  unlit redstone torch) so block inputs in procedures resolve to their real
+  blocks instead of falling back to the default apple item.
+- Converted workspaces that reference the modern `Blocks.MAGMA` constant no
+  longer emit a non-existent 1.7.10 field or the default apple item; the
+  block is approximated with 1.7.10 netherrack, since magma blocks were added
+  in Minecraft 1.10.
+
 ## 2026.3-1.0.19.858-beta
 
 ### New Content

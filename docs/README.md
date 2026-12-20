@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.19.858-beta` |
+| Plugin version | `2026.3-1.0.20.860-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -311,6 +311,12 @@ while plain procedures stay callable static methods.
   mapping regardless of whether the editor supplies an item value or an
   already mapped expression; generated procedure classes import the
   Minecraft and Forge types used by the supported blocks explicitly.
+- Direction Constant procedure values map to `ForgeDirection` constants. The
+  block mapping also includes the 1.7.10 blocks that have no item form (air,
+  lit redstone lamp and ore, stems, piston parts, comparators, repeaters,
+  redstone wire, signs, tripwire and unlit redstone torch). The modern
+  `Blocks.MAGMA` constant used by converted workspaces is approximated with
+  netherrack because a magma block does not exist in Minecraft 1.7.10.
 - Block states: the 12 modern property helpers (boolean, integer, enum and
   direction getters/setters on `blockstate_*` and `block_set_*`) are mapped to
   the `MCBlockState` holder, whose metadata-backed helpers cover the common

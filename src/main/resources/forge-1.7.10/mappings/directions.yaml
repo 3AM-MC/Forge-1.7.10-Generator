@@ -1,0 +1,6 @@
+DOWN: ForgeDirection.DOWN
+UP: ForgeDirection.UP
+NORTH: ForgeDirection.NORTH
+SOUTH: ForgeDirection.SOUTH
+WEST: ForgeDirection.WEST
+EAST: ForgeDirection.EAST
