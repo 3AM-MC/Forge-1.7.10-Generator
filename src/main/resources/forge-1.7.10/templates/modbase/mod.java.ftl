@@ -24,6 +24,19 @@ public class ${JavaModName} {
     @Mod.Instance(MODID)
     public static ${JavaModName} instance;
 
+    <#function renderTypeId(b)>
+        <#local rt = 0>
+        <#attempt>
+            <#local rt = b.renderType()>
+        <#recover>
+            <#local rt = b.renderType!0>
+        </#attempt>
+        <#return rt>
+    </#function>
+    <#assign hasCustomModelBlocks = false>
+    <#list (types.blocks![]) as block>
+        <#if renderTypeId(block) == 2><#assign hasCustomModelBlocks = true></#if>
+    </#list>
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         <#if (types.tabs![])?has_content>
@@ -37,6 +50,11 @@ public class ${JavaModName} {
         </#if>
         <#if (types.blocks![])?has_content>
         ${package}.init.${JavaModName}Blocks.init();
+        </#if>
+        <#if hasCustomModelBlocks>
+        if (cpw.mods.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
+            ${package}.client.CustomModelRenderer.register();
+        }
         </#if>
         <#if (types.guis![])?has_content>
         ${package}.init.${JavaModName}GUIs.init();

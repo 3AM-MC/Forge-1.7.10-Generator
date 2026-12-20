@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026.3-1.0.21.868-beta
+
+### New Content
+
+- Block elements that use a custom Blockbench-style JSON model (`renderType` 2)
+  are now rendered in Forge 1.7.10 through a generated client-side
+  `ISimpleBlockRenderingHandler`. The model geometry is loaded from the
+  generated `models/custom` resources (elements, per-face UVs, texture
+  references, rotation and texture size are supported), and each block's
+  exported texture map is registered under its unlocalized name.
+- Armor elements can use converted Java helmet models and custom helmet
+  textures. The generated helmet item exposes its `ModelBiped` subclass
+  through `getArmorModel` and returns the configured entity texture from
+  `getArmorTexture`; the other armor slots keep the standard armor layer
+  textures.
+
+### Changes
+
+- Full-cube blocks with per-face textures now override `getIcon` to render
+  separate top, bottom, front, back, left and right icons instead of one
+  texture applied to all six faces.
+- Key binding triggers listen to raw keyboard events and no longer create
+  1.7.10 `KeyBinding` objects. This avoids Minecraft 1.7.10's single-entry
+  key map replacing a vanilla control that shares the same key code.
+
+### Fixes
+
+- Fixed a custom key trigger assigned to W blocking vanilla forward movement
+  (and the same conflict for any other shared key code).
+- Fixed converted full-cube blocks losing their per-face textures and
+  converted custom-model blocks rendering as a single textured cube or an
+  invisible model.
+- Fixed custom helmet pieces always using the default melon armor model and
+  layer texture regardless of their configured helmet model and texture.
+
 ## 2026.3-1.0.20.860-beta
 
 ### Fixes

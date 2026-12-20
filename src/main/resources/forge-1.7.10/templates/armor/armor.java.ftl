@@ -37,6 +37,12 @@
 <#assign enchantability = (data.enchantability!9)>
 <#assign armorTexture = registryname>
 <#if data.armorTextureFile?? && data.armorTextureFile?has_content><#assign armorTexture = data.armorTextureFile></#if>
+<#assign helmetModelName = (data.helmetModelName!"Default")>
+<#assign helmetModelTexture = (data.helmetModelTexture!"")>
+<#assign customHelmet = (data.enableHelmet!false) && helmetModelName?has_content && helmetModelName != "Default" && helmetModelName != "normal">
+<#if customHelmet && helmetModelTexture?has_content && !helmetModelTexture?ends_with(".png")>
+    <#assign helmetModelTexture = helmetModelTexture + ".png">
+</#if>
 <#assign tabs = (data.creativeTabs)![]>
 <#assign hasMultipleTabs = tabs?size gt 1>
 
@@ -134,9 +140,25 @@
 
         @Override
         public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type) {
+<#if className == "Helmet" && customHelmet && helmetModelTexture?has_content>
+            if (slot == 0 && type == null) {
+                return "${modid}:textures/entities/${helmetModelTexture}";
+            }
+</#if>
             return "${modid}:textures/models/armor/${armorTexture}_layer_" + (slot == 2 ? 2 : 1)
                     + (type == null ? "" : "_" + type) + ".png";
         }
+<#if className == "Helmet" && customHelmet>
+
+        @Override
+        @SideOnly(Side.CLIENT)
+        public net.minecraft.client.model.ModelBiped getArmorModel(net.minecraft.entity.EntityLivingBase entityLiving, ItemStack itemStack, int slot) {
+            if (slot == 0) {
+                return new ${package}.client.model.${helmetModelName}();
+            }
+            return super.getArmorModel(entityLiving, itemStack, slot);
+        }
+</#if>
 <#if repairExpressions?has_content>
 
         @Override

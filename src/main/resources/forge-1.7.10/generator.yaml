@@ -18,6 +18,18 @@ armor_textures_dir: "@MODASSETSROOT/textures/models/armor"
 entity_textures_dir: "@MODASSETSROOT/textures/entities"
 structures_dir: "@MODASSETSROOT/structures"
 
+sources_setup_tasks:
+  - task: copy_models
+    type: JAVA_viatemplate
+    cleanupBeforeCopy: true
+    template: javamodel.java.ftl
+    to: "@SRCROOT/@BASEPACKAGEPATH/client/model"
+
+java_models:
+  key: mojmap-1.21.x
+  compatible: [mojmap-1.17.x, mojmap-1.18.x, mojmap-1.19.x, mojmap-1.20.x, mojmap-1.21.x, mojmap-26.1.x]
+  requested_key_words: [ModelPart, ~ModelRenderer]
+
 base_templates:
   - template: modbase/mod.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/@JavaModName.java"
@@ -55,6 +67,9 @@ base_templates:
   - template: modbase/netherbiome_mixin.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/mixin/@JavaModNameNetherBiomeMixin.java"
     condition: "${(types.biomes![])?has_content}"
+  - template: modbase/custommodelrenderer.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/client/CustomModelRenderer.java"
+    condition: "${(types.blocks![])?has_content}"
   - template: elementinits/biomes.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBiomes.java"
     condition: "${(types.biomes![])?has_content}"

@@ -13,6 +13,8 @@ import net.minecraft.block.Block;
 
 public class ${JavaModName}Blocks {
 
+    public static int CUSTOM_MODEL_RENDER_ID = 0;
+
 <#list types.blocks as block>
     public static final Block ${block.getModElement().getRegistryNameUpper()} = new ${package}.block.${block.getModElement().getName()}Block();
 </#list>

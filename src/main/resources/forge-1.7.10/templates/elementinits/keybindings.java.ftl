@@ -2,9 +2,16 @@
 <#--
   Forge 1.7.10 key bindings.
 
-  The common class only exposes init(); the actual KeyBinding constants and
-  the FML input listener live in a @SideOnly(Side.CLIENT) nested class that is
-  loaded reflectively on the client side only.
+  The common class only exposes init(); the key codes and the FML input
+  listener live in a @SideOnly(Side.CLIENT) nested class that is loaded
+  reflectively on the client side only.
+
+  Forge 1.7.10 stores key bindings in an IntHashMap keyed only by the key
+  code. Registering another KeyBinding for a key that is already used by the
+  game (for example W) replaces the vanilla entry, so the vanilla binding no
+  longer receives pressed/released state. To keep movement and other vanilla
+  controls working, key triggers are matched against the raw keyboard event
+  instead of creating competing KeyBinding objects.
 -->
 <#include "/procedures.java.ftl">
 <#function keyCategory raw>
@@ -51,19 +58,11 @@ public class ${JavaModName}KeyMappings {
 		<#list (types.keybinds![]) as keybind>
 		<#assign raw = keybind.triggerKey.getUnmappedValue()>
 		<#if !raw?starts_with("MOUSE")>
-		public static final net.minecraft.client.settings.KeyBinding ${keybind.getModElement().getRegistryNameUpper()} = new net.minecraft.client.settings.KeyBinding(
-				"key.${modid}.${keybind.getModElement().getRegistryName()}",
-				${triggerCode(keybind)},
-				"${keyCategory(keybind.keyBindingCategoryKey!"misc")}");
+		public static final int KEY_${keybind.getModElement().getRegistryNameUpper()} = ${triggerCode(keybind)};
 		</#if>
 		</#list>
 
 		public static void init() {
-			<#list (types.keybinds![]) as keybind>
-			<#if !keybind.triggerKey.getUnmappedValue()?starts_with("MOUSE")>
-			cpw.mods.fml.client.registry.ClientRegistry.registerKeyBinding(${keybind.getModElement().getRegistryNameUpper()});
-			</#if>
-			</#list>
 			FMLCommonHandler.instance().bus().register(new Client());
 		}
 
@@ -73,12 +72,15 @@ public class ${JavaModName}KeyMappings {
 			if (mc.currentScreen != null || mc.thePlayer == null) {
 				return;
 			}
+			if (org.lwjgl.input.Keyboard.isRepeatEvent()) {
+				return;
+			}
 			boolean down = org.lwjgl.input.Keyboard.getEventKeyState();
 			int key = org.lwjgl.input.Keyboard.getEventKey();
 			<#list (types.keybinds![]) as keybind>
 			<#assign raw = keybind.triggerKey.getUnmappedValue()>
 			<#if !raw?starts_with("MOUSE") && (hasProcedure(keybind.onKeyPressed) || hasProcedure(keybind.onKeyReleased))>
-			if (key == ${keybind.getModElement().getRegistryNameUpper()}.getKeyCode()) {
+			if (key == KEY_${keybind.getModElement().getRegistryNameUpper()}) {
 				<#if hasProcedure(keybind.onKeyPressed)>
 				if (down) {
 					net.minecraft.entity.player.EntityPlayer entity = mc.thePlayer;

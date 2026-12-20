@@ -10,14 +10,42 @@
 -->
 <#include "/creativeTabs.ftl">
 <#include "/procedures.java.ftl">
+<#function renderTypeId(b)>
+    <#local rt = 0>
+    <#attempt>
+        <#local rt = b.renderType()>
+    <#recover>
+        <#local rt = b.renderType!0>
+    </#attempt>
+    <#return rt>
+</#function>
+<#assign renderType = renderTypeId(data)>
+<#function faceTex tex fallback>
+    <#local t = tex>
+    <#attempt>
+        <#local t = tex()>
+    <#recover>
+    </#attempt>
+    <#if t?? && t?has_content && t.name()?has_content>
+        <#return t.namespace() + ":" + t.name()>
+    <#else>
+        <#return fallback>
+    </#if>
+</#function>
+<#assign fallbackTexture = modid + ":" + registryname>
+<#if data.texture?has_content>
+    <#assign fallbackTexture = data.texture.namespace() + ":" + data.texture.name()>
+</#if>
 package ${package}.block;
 
 import java.util.List;
+import java.util.Random;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,6 +54,9 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.IIcon;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 <#if hasProcedure(data.onRightClicked)>
 import net.minecraftforge.common.util.ForgeDirection;
@@ -39,6 +70,23 @@ import ${package}.procedures.*;
 <#assign dropsInventory = hasInventory && (data.inventoryDropWhenDestroyed!false)>
 
 public class ${name}Block extends Block {
+
+<#if renderType == 10 || renderType == 11>
+    @SideOnly(Side.CLIENT)
+    private IIcon iconBottom;
+    @SideOnly(Side.CLIENT)
+    private IIcon iconTop;
+    @SideOnly(Side.CLIENT)
+    private IIcon iconFront;
+<#if renderType == 10>
+    @SideOnly(Side.CLIENT)
+    private IIcon iconBack;
+    @SideOnly(Side.CLIENT)
+    private IIcon iconRight;
+    @SideOnly(Side.CLIENT)
+    private IIcon iconLeft;
+</#if>
+</#if>
 
     public ${name}Block() {
         <#assign stepSound = generator.map((data.soundOnStep!"stone"), "stepsounds")>
@@ -68,7 +116,196 @@ public class ${name}Block extends Block {
         <#if (data.lightOpacity!0) != 0>
         setLightOpacity(${data.lightOpacity});
         </#if>
+<#if renderType == 11>
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
+</#if>
+<#if renderType == 12>
+        setBlockBounds(0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F);
+</#if>
     }
+
+<#if renderType == 10>
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister registry) {
+        <#assign topName = faceTex((data.textureTop)!"", fallbackTexture)>
+        <#assign frontName = faceTex((data.textureFront)!"", fallbackTexture)>
+        <#assign backName = faceTex((data.textureBack)!"", fallbackTexture)>
+        <#assign rightName = faceTex((data.textureRight)!"", fallbackTexture)>
+        <#assign leftName = faceTex((data.textureLeft)!"", fallbackTexture)>
+        this.iconBottom = registry.registerIcon("${fallbackTexture}");
+        this.iconTop = registry.registerIcon("${topName}");
+        this.iconFront = registry.registerIcon("${frontName}");
+        this.iconBack = registry.registerIcon("${backName}");
+        this.iconRight = registry.registerIcon("${rightName}");
+        this.iconLeft = registry.registerIcon("${leftName}");
+        this.blockIcon = this.iconTop;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int metadata) {
+        switch (side) {
+            case 0: return this.iconBottom;
+            case 1: return this.iconTop;
+            case 2: return this.iconFront;
+            case 3: return this.iconBack;
+            case 4: return this.iconRight;
+            default: return this.iconLeft;
+        }
+    }
+</#if>
+
+<#if renderType == 11>
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister registry) {
+        <#assign topName = faceTex((data.textureTop)!"", fallbackTexture)>
+        <#assign frontName = faceTex((data.textureFront)!"", fallbackTexture)>
+        this.iconBottom = registry.registerIcon("${fallbackTexture}");
+        this.iconTop = registry.registerIcon("${topName}");
+        this.iconFront = registry.registerIcon("${frontName}");
+        this.blockIcon = this.iconTop;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int metadata) {
+        switch (side) {
+            case 0: return this.iconBottom;
+            case 1: return this.iconTop;
+            default: return this.iconFront;
+        }
+    }
+
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
+
+    @Override
+    public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
+        int metadata = world.getBlockMetadata(x, y, z);
+        if (metadata == 1) {
+            setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+        } else if ((metadata & 8) != 0) {
+            setBlockBounds(0.0F, 0.5F, 0.0F, 1.0F, 1.0F, 1.0F);
+        } else {
+            setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
+        }
+    }
+
+    @Override
+    public void setBlockBoundsForItemRender() {
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
+    }
+
+    @Override
+    public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBoxFromPool(World world, int x, int y, int z) {
+        setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getSelectedBoundingBoxFromPool(world, x, y, z);
+    }
+
+    @Override
+    public int onBlockPlaced(World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ, int metadata) {
+        if (side == 0) {
+            return 8;
+        }
+        if (side != 1 && hitY > 0.5F) {
+            return 8;
+        }
+        return 0;
+    }
+
+    @Override
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        if (world.isRemote) {
+            return;
+        }
+        int metadata = world.getBlockMetadata(x, y, z);
+        if (metadata != 0 && metadata != 8) {
+            return;
+        }
+        int otherY = metadata == 0 ? y + 1 : y - 1;
+        if (otherY < 0 || otherY > 255) {
+            return;
+        }
+        if (world.getBlock(x, otherY, z) == this) {
+            int otherMeta = world.getBlockMetadata(x, otherY, z);
+            if ((metadata == 0 && otherMeta == 8) || (metadata == 8 && otherMeta == 0)) {
+                world.setBlockMetadataWithNotify(x, y, z, 1, 3);
+                world.setBlockToAir(x, otherY, z);
+            }
+        }
+    }
+
+    @Override
+    public int damageDropped(int metadata) {
+        return 0;
+    }
+
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int metadata, float chance, int fortune) {
+        if (!world.isRemote) {
+            if (metadata == 1) {
+                dropBlockAsItem(world, x, y, z, new ItemStack(this, 1, 0));
+                dropBlockAsItem(world, x, y, z, new ItemStack(this, 1, 0));
+            } else {
+                dropBlockAsItem(world, x, y, z, new ItemStack(this, 1, 0));
+            }
+        }
+    }
+</#if>
+
+<#if renderType == 12>
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
+
+    @Override
+    public int getRenderType() {
+        return 1;
+    }
+
+    @Override
+    public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        return null;
+    }
+</#if>
+
+<#if renderType == 2>
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
+
+    @Override
+    public int getRenderType() {
+        return ${package}.init.${JavaModName}Blocks.CUSTOM_MODEL_RENDER_ID;
+    }
+</#if>
 
     <#if (((data.creativeTabs)![])?size gt 1)>
     @Override

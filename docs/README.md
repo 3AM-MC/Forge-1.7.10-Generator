@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.20.860-beta` |
+| Plugin version | `2026.3-1.0.21.868-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -22,15 +22,21 @@ The generator is published at `status: dev`. Supported element coverage:
 - generator foundation, base mod class, `mcmod.info` and localization files;
 - items, including food fields (nutrition, saturation, meat, always edible);
 - creative tabs with custom icons and optional search bars;
-- plain full-cube blocks with material, per-face textures, hardness,
-  resistance, step sound, creative tabs, harvest tool and level, light opacity
-  and unbreakable option;
+- full-cube blocks with material, per-face textures (separate top, bottom,
+  front, back, left and right icons), hardness, resistance, step sound,
+  creative tabs, harvest tool and level, light opacity and unbreakable
+  option;
+- block elements using custom Blockbench-style JSON models (`renderType` 2),
+  generated as a client-side `ISimpleBlockRenderingHandler` that loads the
+  exported model geometry and texture map;
 - tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod, shield) with
   their material statistics, durability, repair items, rarity and creative
   tabs;
 - armor sets, where every enabled helmet, chestplate, leggings and boots piece
   is registered on its own with armor values, durability multiplier,
   enchantability, repair items, rarity and an armor layer texture path;
+  converted Java helmet models and custom helmet textures are supported for
+  the helmet slot;
 - plants (normal, sapling, growable and two-block double plants) with a
   placement ground rule, optional drops, experience, flammability and separate
   top and bottom textures for double plants;
@@ -59,7 +65,8 @@ The generator is published at `status: dev`. Supported element coverage:
 - commands, server-load procedures, loot tables and loot-table imports;
 - the additional 2026.3 element types: achievements, custom code, game rules,
   item extensions and fuels, key bindings, overlays, particles, potions,
-  villager professions and villager trades;
+  villager professions and villager trades; key binding triggers listen to
+  raw keyboard events instead of registering conflicting 1.7.10 key bindings;
 - SpongePowered Mixin 0.7.11 support: the generated workspace embeds and
   relocates Mixin, writes a deobfuscation refmap and registers the Mixin
   tweaker and config in the development and reobfuscated jars. The generated
