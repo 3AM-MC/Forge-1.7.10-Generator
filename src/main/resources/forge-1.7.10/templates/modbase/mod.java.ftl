@@ -25,7 +25,10 @@ public class ${JavaModName} {
     public static ${JavaModName} instance;
 
     <#function renderTypeId(b)>
-        <#return (b.renderType!0)>
+        <#if b.renderType??>
+            <#return b.renderType()>
+        </#if>
+        <#return 0>
     </#function>
     <#assign hasCustomModelBlocks = false>
     <#list (types.blocks![]) as block>

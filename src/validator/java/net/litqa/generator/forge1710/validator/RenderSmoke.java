@@ -567,6 +567,10 @@ public final class RenderSmoke {
         public boolean getHasInventory() {
             return false;
         }
+
+        public int renderType() {
+            return 0;
+        }
     }
 
     public static final class TabWrapper {

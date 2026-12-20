@@ -11,7 +11,10 @@
 <#include "/creativeTabs.ftl">
 <#include "/procedures.java.ftl">
 <#function renderTypeId(b)>
-    <#return (b.renderType!0)>
+    <#if b.renderType??>
+        <#return b.renderType()>
+    </#if>
+    <#return 0>
 </#function>
 <#assign renderType = renderTypeId(data)>
 <#function faceTex tex fallback>
