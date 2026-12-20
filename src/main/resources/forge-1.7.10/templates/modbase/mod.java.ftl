@@ -92,6 +92,7 @@ public class ${JavaModName} {
         <#if (types.dimensions![])?has_content>
         ${package}.init.${JavaModName}Dimensions.init();
         </#if>
+        ${package}.init.${JavaModName}OreDictionary.init();
         <#if (types.recipes![])?has_content>
         ${package}.init.${JavaModName}Recipes.init();
         </#if>

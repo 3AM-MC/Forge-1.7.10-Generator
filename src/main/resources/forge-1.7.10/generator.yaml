@@ -27,6 +27,8 @@ base_templates:
   - template: elementinits/tabs.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameTabs.java"
     condition: "${(types.tabs![])?has_content}"
+  - template: elementinits/oredictionary.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameOreDictionary.java"
   - template: elementinits/items.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameItems.java"
     condition: "${(types.items![])?has_content}"

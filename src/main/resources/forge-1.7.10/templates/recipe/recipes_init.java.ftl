@@ -17,19 +17,55 @@
 
   Furnace recipes always take 200 ticks in 1.7.10, so cookingTime is hidden in
   the definition; recipe groups and recipe book categories do not exist either.
-  A recipe whose output or ingredients cannot be resolved (for example a tag)
-  is skipped and leaves a comment instead of emitting broken Java.
+  Ingredients that reference a tag ("TAG:...") are registered through Forge's
+  Ore Dictionary and emitted as ShapedOreRecipe / ShapelessOreRecipe, so tags
+  from the workspace (and common vanilla/forge tags) work on 1.7.10 as well.
+  A recipe whose output or ingredients cannot be resolved is skipped and
+  leaves a comment instead of emitting broken Java.
 -->
 <#include "/plant/plantitems.ftl">
+<#include "/tags.ftl">
+
+<#--
+  Returns the Java expression for a crafting ingredient: an ItemStack for
+  regular items, or a quoted Ore Dictionary name for tag ingredients.
+-->
+<#function recipeIngredientCode item>
+    <#if !plantItemUsable(item)>
+        <#return "">
+    </#if>
+    <#assign raw = plantItemRaw(item)>
+    <#if raw?starts_with("TAG:")>
+        <#assign oreName = tagOreNameFor(generator.getWorkspace(), raw, "ITEMS")>
+        <#if oreName?has_content>
+            <#return "\"" + oreName + "\"">
+        </#if>
+        <#return "">
+    </#if>
+    <#return plantItemStackCode(item, 1)>
+</#function>
 
 <#--
   Emits one furnace smelting registration for a recipe that belongs to a
   cooking station which does not exist in Forge 1.7.10.
 -->
 <#macro furnaceSmelting typeLabel inputStack returnStack outputCount xpText recipeName>
+    <#assign inputRaw = plantItemRaw(inputStack)>
     <#assign inputCode = plantItemStackCode(inputStack, 1)>
     <#assign outputCode = plantItemStackCode(returnStack, outputCount)>
-    <#if inputCode?has_content && outputCode?has_content>
+    <#if inputRaw?starts_with("TAG:") && outputCode?has_content>
+        <#assign inputOreName = tagOreNameFor(generator.getWorkspace(), inputRaw, "ITEMS")>
+        <#if inputOreName?has_content>
+        // ${typeLabel} recipe registered as a furnace smelting recipe through the Ore Dictionary: ${recipeName}
+        for (ItemStack _tagInput : ${package}.init.${JavaModName}OreDictionary.getOres("${inputOreName}")) {
+            if (_tagInput != null && _tagInput.getItem() != null) {
+                GameRegistry.addSmelting(_tagInput, ${outputCode}, ${xpText}f);
+            }
+        }
+        <#else>
+        // Skipped ${typeLabel} recipe ${recipeName}: its input or output is not available on Forge 1.7.10.
+        </#if>
+    <#elseif inputCode?has_content && outputCode?has_content>
         // ${typeLabel} recipe registered as a furnace smelting recipe: ${recipeName}
         GameRegistry.addSmelting(${inputCode}, ${outputCode}, ${xpText}f);
     <#else>
@@ -63,12 +99,16 @@ public class ${JavaModName}Recipes {
         <#if shapeless>
             <#-- Shapeless crafting: every non-empty slot becomes one ItemStack argument. -->
             <#assign inputs = []>
+            <#assign shapelessUsesOre = false>
             <#assign shapelessValid = true>
             <#list slots as slot>
                 <#if slot?? && plantItemUsable(slot)>
-                    <#assign slotCode = plantItemStackCode(slot, 1)>
+                    <#assign slotCode = recipeIngredientCode(slot)>
                     <#if slotCode?has_content>
                         <#assign inputs = inputs + [slotCode]>
+                        <#if plantItemRaw(slot)?starts_with("TAG:")>
+                            <#assign shapelessUsesOre = true>
+                        </#if>
                     <#else>
                         <#assign shapelessValid = false>
                     </#if>
@@ -76,7 +116,11 @@ public class ${JavaModName}Recipes {
             </#list>
             <#if outputCode?has_content && shapelessValid && inputs?has_content>
         // Shapeless crafting recipe: ${recipeName}
+        <#if shapelessUsesOre>
+        GameRegistry.addRecipe(new net.minecraftforge.oredict.ShapelessOreRecipe(${outputCode}, <#list inputs as input>${input}<#if input_has_next>, </#if></#list>));
+        <#else>
         GameRegistry.addShapelessRecipe(${outputCode}, <#list inputs as input>${input}<#if input_has_next>, </#if></#list>);
+        </#if>
             <#else>
         // Skipped shapeless crafting recipe ${recipeName}: its output or one of its ingredients is not available on Forge 1.7.10.
             </#if>
@@ -101,7 +145,7 @@ public class ${JavaModName}Recipes {
                         <#-- Index access on a list with null entries yields a missing value; default it first. -->
                         <#assign slot = (slots[cell])!"">
                         <#if (slot?is_hash || slot?is_string) && plantItemUsable(slot)>
-                            <#assign slotCode = plantItemStackCode(slot, 1)>
+                            <#assign slotCode = recipeIngredientCode(slot)>
                             <#if slotCode?has_content>
                                 <#assign raw = plantItemRaw(slot)>
                                 <#assign keyIndex = keyRaws?seq_index_of(raw)>
@@ -163,8 +207,18 @@ public class ${JavaModName}Recipes {
                 </#list>
             </#if>
             <#if outputCode?has_content && shapedValid && rowStrings?has_content>
+        <#assign shapedUsesOre = false>
+        <#list keyRaws as keyRaw>
+            <#if keyRaw?starts_with("TAG:")>
+                <#assign shapedUsesOre = true>
+            </#if>
+        </#list>
         // Shaped crafting recipe: ${recipeName}
+        <#if shapedUsesOre>
+        GameRegistry.addRecipe(new net.minecraftforge.oredict.ShapedOreRecipe(${outputCode}, <#list rowStrings as row>"${row}"<#if row_has_next>, </#if></#list>, <#list 0..(keyCodes?size - 1) as keyIndex>'${keyChars[keyIndex]}', ${keyCodes[keyIndex]}<#if keyIndex_has_next>, </#if></#list>));
+        <#else>
         GameRegistry.addRecipe(${outputCode}, <#list rowStrings as row>"${row}"<#if row_has_next>, </#if></#list>, <#list 0..(keyCodes?size - 1) as keyIndex>'${keyChars[keyIndex]}', ${keyCodes[keyIndex]}<#if keyIndex_has_next>, </#if></#list>);
+        </#if>
             <#else>
         // Skipped shaped crafting recipe ${recipeName}: its output or one of its ingredients is not available on Forge 1.7.10.
             </#if>
@@ -186,29 +240,45 @@ public class ${JavaModName}Recipes {
         <#assign campfireOutput = (recipe.campfireCookingReturnStack)!"" >
         <@furnaceSmelting typeLabel="Campfire cooking" inputStack=campfireInput returnStack=campfireOutput outputCount=outputCount xpText=xpText recipeName=recipeName />
     <#elseif recipeType == "Stone cutting">
-        <#assign stoneCuttingInput = plantItemStackCode((recipe.stoneCuttingInputStack)! "", 1)>
+        <#assign stoneCuttingInputItem = (recipe.stoneCuttingInputStack)! "">
+        <#assign stoneCuttingInput = recipeIngredientCode(stoneCuttingInputItem)>
+        <#assign stoneCuttingUsesOre = plantItemRaw(stoneCuttingInputItem)?starts_with("TAG:")>
         <#assign stoneCuttingOutput = plantItemStackCode((recipe.stoneCuttingReturnStack)! "", outputCount)>
         <#if stoneCuttingInput?has_content && stoneCuttingOutput?has_content>
         // Stone cutting recipe registered as a shapeless crafting recipe (Forge 1.7.10 has no stonecutter): ${recipeName}
+        <#if stoneCuttingUsesOre>
+        GameRegistry.addRecipe(new net.minecraftforge.oredict.ShapelessOreRecipe(${stoneCuttingOutput}, ${stoneCuttingInput}));
+        <#else>
         GameRegistry.addShapelessRecipe(${stoneCuttingOutput}, ${stoneCuttingInput});
+        </#if>
         <#else>
         // Skipped stone cutting recipe ${recipeName}: its input or output is not available on Forge 1.7.10.
         </#if>
     <#elseif recipeType == "Smithing">
-        <#assign smithingInput = plantItemStackCode((recipe.smithingInputStack)! "", 1)>
-        <#assign smithingAddition = plantItemStackCode((recipe.smithingInputAdditionStack)! "", 1)>
+        <#assign smithingInputItem = (recipe.smithingInputStack)! "">
+        <#assign smithingAdditionItem = (recipe.smithingInputAdditionStack)! "">
+        <#assign smithingInput = recipeIngredientCode(smithingInputItem)>
+        <#assign smithingAddition = recipeIngredientCode(smithingAdditionItem)>
+        <#assign smithingUsesOre = plantItemRaw(smithingInputItem)?starts_with("TAG:") || plantItemRaw(smithingAdditionItem)?starts_with("TAG:")>
         <#assign smithingOutput = plantItemStackCode((recipe.smithingReturnStack)! "", outputCount)>
         <#assign smithingTemplate = "">
         <#assign smithingValid = true>
         <#if (recipe.smithingInputTemplateStack)?? && plantItemUsable((recipe.smithingInputTemplateStack)! "")>
-            <#assign smithingTemplate = plantItemStackCode((recipe.smithingInputTemplateStack)! "", 1)>
+            <#assign smithingTemplate = recipeIngredientCode((recipe.smithingInputTemplateStack)! "")>
             <#if !smithingTemplate?has_content>
                 <#assign smithingValid = false>
+            </#if>
+            <#if plantItemRaw((recipe.smithingInputTemplateStack)! "")?starts_with("TAG:")>
+                <#assign smithingUsesOre = true>
             </#if>
         </#if>
         <#if smithingValid && smithingInput?has_content && smithingAddition?has_content && smithingOutput?has_content>
         // Smithing recipe registered as a shapeless crafting recipe (Forge 1.7.10 has no smithing table): ${recipeName}
+        <#if smithingUsesOre>
+        GameRegistry.addRecipe(new net.minecraftforge.oredict.ShapelessOreRecipe(${smithingOutput}, ${smithingInput}, ${smithingAddition}<#if smithingTemplate?has_content>, ${smithingTemplate}</#if>));
+        <#else>
         GameRegistry.addShapelessRecipe(${smithingOutput}, ${smithingInput}, ${smithingAddition}<#if smithingTemplate?has_content>, ${smithingTemplate}</#if>);
+        </#if>
         <#else>
         // Skipped smithing recipe ${recipeName}: its input, addition, template or output is not available on Forge 1.7.10.
         </#if>

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026.3-1.0.19.858-beta
+
+### New Content
+
+- Added Forge 1.7.10 `OreDictionary`-backed support for workspace tag elements.
+  `ITEMS` and `BLOCKS` tags are flattened (including nested tag references),
+  registered during pre-initialization by a generated
+  `<JavaModName>OreDictionary` helper, and exposed to recipes and procedures
+  through a shared `getOres(String)` lookup. Common vanilla and Forge tag names
+  map to conventional 1.7.10 ore-dictionary names.
+
+### Changes
+
+- Crafting recipes using `TAG:` ingredients now register Forge
+  `ShapedOreRecipe` or `ShapelessOreRecipe` instances, and smelting, blasting,
+  smoking, campfire cooking, stone cutting and smithing templates expand tag
+  inputs through the generated ore dictionary so any matching item can be
+  used.
+- `block_random_from_tag`, `item_random_from_tag` and the block/item ore
+  dictionary comparison helpers now query the generated tag registry at
+  runtime, while `block_is_tagged_in` recognises direct entries and nested tag
+  references.
+
 ## 2026.3-1.0.18.850-beta
 
 ### New Content

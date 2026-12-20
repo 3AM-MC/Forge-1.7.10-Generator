@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.17.803-beta` |
+| Plugin version | `2026.3-1.0.19.858-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -88,6 +88,15 @@ of fields; review the generated source before using them in a large mod.
 - **Recipes**: brewing is skipped because Forge 1.7.10 has no data-driven
   brewing registry. Recipe groups, recipe book categories and custom cooking
   times do not exist in 1.7.10 and are hidden.
+- **Tags**: workspace `ITEMS` and `BLOCKS` tag elements are compiled into Forge
+  `OreDictionary` registrations by the generated
+  `<JavaModName>OreDictionary` helper. Nested tag references are flattened,
+  common vanilla/Forge tag names map to conventional 1.7.10 ore-dictionary
+  names, and the generated `getOres(String)` helper resolves both the original
+  tag and its ore-dictionary name. Recipes using `TAG:` ingredients are
+  registered as `ShapedOreRecipe`/`ShapelessOreRecipe`, while furnace-based
+  recipes, stone cutting and smithing expand each tag input to its registered
+  item stacks.
 - **Potion effects** are plain `Potion` instances registered in the vanilla
   potion table; the effect components and attribute modifiers of 2026.3 are
   not generated.
@@ -308,8 +317,8 @@ while plain procedures stay callable static methods.
   1.7.10 block families (boolean properties use bit 0, integer properties use
   the four metadata bits, enum values are stored on the holder and direction
   updates follow the vanilla facing/stair/piston layouts). `block_is_tagged_in`
-  resolves workspace `BLOCKS` tag entries at generation time; 1.7.10 has no
-  data-pack tag registry. `item_show_totemlike_animation` is a valid no-op
+  checks the generated runtime tag registry, which recognises direct and nested
+  `BLOCKS` tag entries. `item_show_totemlike_animation` is a valid no-op
   because 1.7.10 has no totem animation, and `entity_iteminoffhand` always
   returns an empty stack because there is no off-hand slot.
 - Known gaps (28 blocks): energy/RF blocks and capabilities (8); recipe
