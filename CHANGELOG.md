@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.3-1.0.21.873-beta
+## 2026.3-1.0.21.874-beta
 
 ### New Content
 
