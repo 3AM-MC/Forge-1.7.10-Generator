@@ -1,3 +1,6 @@
+<#include "mcitems.ftl">
+<#assign _a = mappedBlockToBlockStateCode(input$a)>
+<#assign _b = mappedBlockToBlockStateCode(input$b)>
 ((new Object() {
     public boolean isEqual(Object a, Object b) {
         if (a == b) return true;
@@ -6,4 +9,4 @@
         MCBlockState _b = (MCBlockState) b;
         return _a.getBlock() == _b.getBlock() && _a.getMeta() == _b.getMeta();
     }
-}).isEqual(${input$a}, ${input$b}))
+}).isEqual(${_a}, ${_b}))

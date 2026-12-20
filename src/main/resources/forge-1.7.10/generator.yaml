@@ -71,3 +71,11 @@ language_file:
   root_folder: "@MODASSETSROOT/lang/"
   # 1.7.10 requests en_US.lang and zh_CN.lang; @lang_NAME uppercases the region.
   langfile_name: "@lang_NAME.lang"
+
+# Forge 1.7.10 has no data-pack tag registry. Tag elements may still exist in a
+# workspace converted from another generator; keep the specification so base
+# generation can resolve a placeholder name outside the workspace and skip
+# emitting unsupported tag JSON files instead of failing on a null name.
+tags:
+  template: tags.json.ftl
+  name: "@RESROOT/../../../../.tag-disabled"

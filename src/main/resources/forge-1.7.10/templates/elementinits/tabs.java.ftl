@@ -4,8 +4,8 @@
   Forge 1.7.10 creative tabs.
 
   CreativeTabs#getTabIconItem returns an Item in 1.7.10, so the configured
-  MCItem is converted to an ItemStack and then to its item. The stack itself
-  is still returned by CreativeTabs#getIconItemStack.
+  MCItem is converted to an ItemStack and then to its item. The lookup happens
+  lazily because load() runs before the item and block registries are filled.
 -->
 package ${package}.init;
 
@@ -26,8 +26,6 @@ public class ${JavaModName}Tabs {
     public static void load() {
         <#list types.tabs as tab>
         TAB_${tab.getModElement().getRegistryNameUpper()} = new CreativeTabs("${modid}.${tab.getModElement().getRegistryName()}") {
-            private final Item tabIcon = (${mappedMCItemToItemStackCode(tab.icon)}).getItem();
-
             <#if tab.showSearch>
             @Override
             @SideOnly(Side.CLIENT)
@@ -45,7 +43,7 @@ public class ${JavaModName}Tabs {
             @Override
             @SideOnly(Side.CLIENT)
             public Item getTabIconItem() {
-                return tabIcon;
+                return (${mappedMCItemToItemStackCode(tab.icon)}).getItem();
             }
         };
         </#list>

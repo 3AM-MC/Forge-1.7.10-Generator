@@ -15,7 +15,9 @@ package ${package}.client.renderer;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.entity.RenderSnowball;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 
 @SideOnly(Side.CLIENT)
 public class ${name}Renderer extends RenderSnowball {

@@ -1,1 +1,1 @@
-/*@ItemStack*/null
+/*@ItemStack*/((ItemStack) null)

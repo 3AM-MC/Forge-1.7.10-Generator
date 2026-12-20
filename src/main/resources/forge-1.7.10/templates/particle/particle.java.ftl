@@ -2,9 +2,13 @@
 <#--
   Forge 1.7.10 custom particle.
 
-  EntityFX draws with a sprite from the block atlas (getFXLayer() == 1).
-  Animated particles slice the registered sprite into getTextureTileCount()
-  equally high vertical frames and pick the frame from the particle age.
+  MCreator stores particle sprites at textures/particle/<registry>.png.
+  Forge 1.7.10's block atlas only loads sprites from textures/blocks, so the
+  particle binds its own texture while drawing. The surrounding atlas batch is
+  flushed before and after this particle and the block atlas binding is restored
+  so other particles rendered in layer 1 keep working.
+  Animated particles slice the texture into getTextureTileCount() equally high
+  vertical frames and pick the frame from the particle age.
 -->
 <#include "/procedures.java.ftl">
 <#assign frameCount = data.getTextureTileCount()>
@@ -14,22 +18,19 @@ package ${package}.client.particle;
 import ${package}.procedures.*;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.util.IIcon;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
 @SideOnly(Side.CLIENT)
 public class ${name}Particle extends EntityFX {
 
-	private static IIcon icon;
+	private static final ResourceLocation PARTICLE_TEXTURE = new ResourceLocation("${modid}:textures/particle/${registryname}.png");
 
 	private final float baseScale;
-
-	public static void registerIcons(TextureMap map) {
-		icon = map.registerIcon("${modid}:particle/${registryname}");
-	}
 
 	public ${name}Particle(World world, double x, double y, double z, double vx, double vy, double vz) {
 		super(world, x, y, z);
@@ -55,7 +56,6 @@ public class ${name}Particle extends EntityFX {
 		this.particleGreen = 1.0F;
 		this.particleBlue = 1.0F;
 		this.particleAlpha = 1.0F;
-		this.particleIcon = icon;
 	}
 
 	@Override
@@ -98,31 +98,35 @@ public class ${name}Particle extends EntityFX {
 		</#if>
 	}
 
-	<#if data.animate>
 	@Override
 	public void renderParticle(Tessellator tessellator, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
-		if (icon == null) {
-			return;
-		}
-		float minU = icon.getMinU();
-		float maxU = icon.getMaxU();
-		float minV = icon.getMinV();
-		float maxV = icon.getMaxV();
+		<#if data.animate>
 		int frameCount = ${frameCount?c};
 		int frame = frameCount <= 1 ? 0 : (this.particleAge / ${data.frameDuration?c}) % frameCount;
-		float frameHeight = (maxV - minV) / frameCount;
-		float v0 = minV + frame * frameHeight;
-		float v1 = v0 + frameHeight;
+		float v0 = (float) frame / (float) frameCount;
+		float v1 = (float) (frame + 1) / (float) frameCount;
+		<#else>
+		float v0 = 0.0F;
+		float v1 = 1.0F;
+		</#if>
+		float minU = 0.0F;
+		float maxU = 1.0F;
 		float f10 = 0.1F * this.particleScale;
 		float f11 = (float) (this.prevPosX + (this.posX - this.prevPosX) * (double) partialTicks - EntityFX.interpPosX);
 		float f12 = (float) (this.prevPosY + (this.posY - this.prevPosY) * (double) partialTicks - EntityFX.interpPosY);
 		float f13 = (float) (this.prevPosZ + (this.posZ - this.prevPosZ) * (double) partialTicks - EntityFX.interpPosZ);
+		Minecraft mc = Minecraft.getMinecraft();
+		tessellator.draw();
+		mc.renderEngine.bindTexture(PARTICLE_TEXTURE);
+		tessellator.startDrawingQuads();
 		tessellator.setColorRGBA_F(this.particleRed, this.particleGreen, this.particleBlue, this.particleAlpha);
 		tessellator.addVertexWithUV((double) (f11 - rotationX * f10 - rotationXY * f10), (double) (f12 - rotationZ * f10), (double) (f13 - rotationYZ * f10 - rotationXZ * f10), (double) maxU, (double) v1);
 		tessellator.addVertexWithUV((double) (f11 - rotationX * f10 + rotationXY * f10), (double) (f12 + rotationZ * f10), (double) (f13 - rotationYZ * f10 + rotationXZ * f10), (double) maxU, (double) v0);
 		tessellator.addVertexWithUV((double) (f11 + rotationX * f10 + rotationXY * f10), (double) (f12 + rotationZ * f10), (double) (f13 + rotationYZ * f10 + rotationXZ * f10), (double) minU, (double) v0);
 		tessellator.addVertexWithUV((double) (f11 + rotationX * f10 - rotationXY * f10), (double) (f12 - rotationZ * f10), (double) (f13 + rotationYZ * f10 - rotationXZ * f10), (double) minU, (double) v1);
+		tessellator.draw();
+		mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture);
+		tessellator.startDrawingQuads();
 	}
-	</#if>
 }
 <#-- @formatter:on -->

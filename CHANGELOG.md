@@ -1,5 +1,48 @@
 # Changelog
 
+## 2026.3-1.0.18.850-beta
+
+### New Content
+
+- Added 15 procedure blocks, raising the 1.7.10 coverage to 478 of the 506
+  core procedure blocks: `block_is_tagged_in` resolves workspace `BLOCKS` tag
+  entries at generation time; the twelve `blockstate_*` and `block_set_*`
+  boolean, integer, enum and direction helpers read and update block metadata
+  through the generated `MCBlockState` holder; `entity_iteminoffhand` returns
+  an empty stack; `item_show_totemlike_animation` is a side-effect-free no-op.
+- Added command argument templates (`cmdargs/`) for item, block state, literal
+  and called-procedure arguments so modern command elements can be converted
+  to 1.7.10 commands.
+
+### Changes
+
+- Tag elements carried over from modern generators are ignored safely instead
+  of stopping the build: 1.7.10 has no data-pack registry, and a disabled tag
+  specification keeps generation in sync with tag-bearing workspaces.
+- Updated generated legacy compatibility for converted workspaces: modern
+  block sound types fall back to the closest 1.7.10 `soundType` values, custom
+  creative tabs are resolved by element name and their icons are created
+  lazily, vendored `minecraft:heart_of_the_sea` item icons fall back to
+  `minecraft:ender_eye`, and common particle sprites are bound from the
+  element's own `textures/particle` image.
+
+### Fixes
+
+- Fixed workspaces containing tag, command or particle elements failing code
+  generation or compilation with 1.7.10: corrected block/item/block-state
+  comparison helpers, empty item stack casts, look-angle and ray-tracing
+  helpers, rain/underwater checks, imports for potion, enchantment and
+  direction names, projectile renderer and villager trade imports.
+- Fixed converted mods crashing on startup when they declare more potion
+  effects and potion items than the 32 vanilla slots can hold; generated
+  helpers now grow `Potion.potionTypes` on Java 8 up to the 128-entry limit.
+- Fixed a first-frame crash when creative tab icons were read before blocks
+  were registered, custom tabs showing empty because of a registry/element
+  name mismatch, and client initializers for key bindings, overlays and
+  particles being inaccessible.
+- Fixed custom particles looking up their sprite under the block atlas path;
+  they now draw with their own `textures/particle/<registry>.png` texture.
+
 ## 2026.3-1.0.17.803-beta
 
 ### Fixes

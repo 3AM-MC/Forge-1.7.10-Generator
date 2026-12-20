@@ -97,7 +97,9 @@ import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import ${package}.init.*;
 import ${package}.util.MCBlockState;
+import static net.minecraftforge.common.util.ForgeDirection.*;
 
 <#assign nullableDependencies = []/>
 <#if !(data.skipDependencyNullCheck!false)>

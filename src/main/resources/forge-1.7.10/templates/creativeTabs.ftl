@@ -16,7 +16,18 @@
     <#if !raw?has_content || raw == "No creative tab entry">
         <#return defaultTab>
     <#elseif raw?starts_with("CUSTOM:")>
-        <#return package + ".init." + JavaModName + "Tabs.TAB_" + generator.getRegistryNameFromFullName(raw)?upper_case>
+        <#assign customTabName = raw?replace("CUSTOM:", "", "f")>
+        <#--
+          A converted workspace can keep a reference to a creative tab that was
+          deleted in a later editing session. Only reference the generated tab
+          field when the workspace still contains that tab element.
+        -->
+        <#assign existingTab = (w.getWorkspace().getModElementByName(customTabName))!"">
+        <#if existingTab?has_content>
+            <#return package + ".init." + JavaModName + "Tabs.TAB_" + existingTab.getRegistryNameUpper()>
+        <#else>
+            <#return defaultTab>
+        </#if>
     <#else>
         <#return generator.map(raw, "tabs")>
     </#if>

@@ -33,7 +33,7 @@ public class ${JavaModName}Overlays {
 	@SideOnly(Side.CLIENT)
 	public static class Client {
 
-		static void init() {
+		public static void init() {
 			<#list (types.overlays![]) as overlay>
 			net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ${package}.client.screens.${overlay.getModElement().getName()}Overlay());
 			</#list>

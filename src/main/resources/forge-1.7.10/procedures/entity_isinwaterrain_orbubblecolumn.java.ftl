@@ -1,1 +1,1 @@
-((${input$entity}).isInWater() || (${input$entity}).worldObj.isRainingAt(MathHelper.floor_double((${input$entity}).posX), MathHelper.floor_double((${input$entity}).posY + 0.5D), MathHelper.floor_double((${input$entity}).posZ)))
+((${input$entity}).isInWater() || ((${input$entity}).worldObj.isRaining() && (${input$entity}).worldObj.canBlockSeeTheSky(MathHelper.floor_double((${input$entity}).posX), MathHelper.floor_double((${input$entity}).posY + 0.5D), MathHelper.floor_double((${input$entity}).posZ))))

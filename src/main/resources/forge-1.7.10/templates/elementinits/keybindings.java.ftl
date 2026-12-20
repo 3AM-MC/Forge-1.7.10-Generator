@@ -58,7 +58,7 @@ public class ${JavaModName}KeyMappings {
 		</#if>
 		</#list>
 
-		static void init() {
+		public static void init() {
 			<#list (types.keybinds![]) as keybind>
 			<#if !keybind.triggerKey.getUnmappedValue()?starts_with("MOUSE")>
 			cpw.mods.fml.client.registry.ClientRegistry.registerKeyBinding(${keybind.getModElement().getRegistryNameUpper()});

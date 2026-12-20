@@ -45,7 +45,7 @@ The generator is published at `status: dev`. Supported element coverage:
   cutting and smithing;
 - block and item mappings covering the full Minecraft 1.7.10 block and item
   sets, including metadata variants and the custom element types above.
-- procedure elements with 463 procedure blocks, 52 event triggers, local and
+- procedure elements with 478 procedure blocks, 52 event triggers, local and
   global variable helpers, control flow, math, world/block/entity/item/player
   queries and actions (see the procedure notes below for the remaining gaps);
 - biomes and dimensions (normal, void, Nether-like and End-like providers,
@@ -281,7 +281,7 @@ Procedure elements are supported through MCreator's standard `procedures/` and
 procedures register their listener instances on `MinecraftForge.EVENT_BUS`,
 while plain procedures stay callable static methods.
 
-- Procedure blocks: 463 of the 506 core blocks have a 1.7.10 template and are
+- Procedure blocks: 478 of the 506 core blocks have a 1.7.10 template and are
   available in the editor. Blocks without a template are intentionally not
   offered (they rely on APIs that 1.7.10 does not have).
 - Triggers: 52 of the 65 core triggers have a 1.7.10 event template. Triggers
@@ -302,17 +302,31 @@ while plain procedures stay callable static methods.
   mapping regardless of whether the editor supplies an item value or an
   already mapped expression; generated procedure classes import the
   Minecraft and Forge types used by the supported blocks explicitly.
-- Known gaps: Energy/RF blocks and capabilities (9 blocks), block-state
-  property setter/getter helpers and tag checks (14 blocks), recipe/advancement
-  bookkeeping and run-function helpers, schematic placement, team visibility
-  helpers, `world_make_portal`, modern game rule and feature helpers and a few
-  modern-only entity/item procedures account for the 43 unsupported procedure
-  blocks. Numeric game rules do not exist in 1.7.10 (the engine only stores the
+- Block states: the 12 modern property helpers (boolean, integer, enum and
+  direction getters/setters on `blockstate_*` and `block_set_*`) are mapped to
+  the `MCBlockState` holder, whose metadata-backed helpers cover the common
+  1.7.10 block families (boolean properties use bit 0, integer properties use
+  the four metadata bits, enum values are stored on the holder and direction
+  updates follow the vanilla facing/stair/piston layouts). `block_is_tagged_in`
+  resolves workspace `BLOCKS` tag entries at generation time; 1.7.10 has no
+  data-pack tag registry. `item_show_totemlike_animation` is a valid no-op
+  because 1.7.10 has no totem animation, and `entity_iteminoffhand` always
+  returns an empty stack because there is no off-hand slot.
+- Known gaps (28 blocks): energy/RF blocks and capabilities (8); recipe
+  bookkeeping and run-function helpers (5: `entity_add_recipe`,
+  `entity_has_recipe`, `entity_remove_recipe`, `entity_run_function`,
+  `run_function`); team visibility helpers (4); numeric game rule getters and
+  setters (2); entity tag/no-gravity/frozen helpers (4:
+  `entity_has_nogravity`, `entity_is_tagged_in`, `entity_set_nogravity`,
+  `entity_set_ticks_frozen`); schematic placement (1); modern portal, feature
+  and game-event helpers (4: `world_make_portal`, `world_place_feature`,
+  `world_place_feature_with_result`, `world_trigger_gameevent`).
+  Numeric game rules do not exist in 1.7.10 (the engine only stores the
   vanilla boolean rules), so the gamerule getter/setter blocks are not offered.
   Thirteen modern trigger families (crop growth, entity-block interaction,
   equipment and hand switching, XP drops, entity griefing, taming, totems, farmland
   trampling, fishing success, left-clicking air, sapling glow and village sieges)
-  remain unsupported among the 13 trigger templates that are not offered.
+  remain unsupported among the 13 core trigger templates that are not offered.
 - Compatibility shims: features that do not exist in 1.7.10 are offered as
   explicit false predicates or event approximations where that is more useful
   than hiding them: `world_data_israided`, `block_is_waterloggable`,

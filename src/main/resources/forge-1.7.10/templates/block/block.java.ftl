@@ -41,6 +41,13 @@ import ${package}.procedures.*;
 public class ${name}Block extends Block {
 
     public ${name}Block() {
+        <#assign stepSound = generator.map((data.soundOnStep!"stone"), "stepsounds")>
+        <#assign supportedStepSounds = ["soundTypeGravel", "soundTypeWood", "soundTypeGrass", "soundTypeStone",
+            "soundTypeMetal", "soundTypeGlass", "soundTypeCloth", "soundTypeSand", "soundTypeSnow",
+            "soundTypeLadder", "soundTypeAnvil", "soundTypePiston"]>
+        <#if !supportedStepSounds?seq_contains(stepSound)>
+            <#assign stepSound = "soundTypeStone">
+        </#if>
         super(Material.${generator.map((data.material!"rock"), "materials")});
         setBlockName("${modid}.${registryname}");
         <#if data.texture?has_content>
@@ -51,7 +58,7 @@ public class ${name}Block extends Block {
         setCreativeTab(${creativeTabValue((data.creativeTabs)![])});
         setHardness(${(data.hardness!1.0)?c}f);
         setResistance(${(data.resistance!10.0)?c}f);
-        setStepSound(Block.${generator.map((data.soundOnStep!"stone"), "stepsounds")});
+        setStepSound(Block.${stepSound});
         <#if (data.unbreakable)!false>
         setBlockUnbreakable();
         </#if>

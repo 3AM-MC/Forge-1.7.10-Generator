@@ -21,8 +21,8 @@
 <#function procEntARay e dist fluid block>
 	<#assign _liquid = (fluid != "NONE")?c>
 	<#assign _ignore = (block == "COLLIDER" || block == "FALLDAMAGE_RESETTING")?c>
-	<#assign _last = (!(block == "COLLIDER" || block == "FALLDAMAGE_RESETTING"))?c>
+	<#assign _last = "true">
 	<#assign _start = "Vec3.createVectorHelper(" + e + ".posX, " + e + ".posY + " + e + ".getEyeHeight(), " + e + ".posZ)">
-	<#assign _end = "Vec3.createVectorHelper(" + e + ".posX + " + e + ".getLook(1.0F).x * (" + dist + "), " + e + ".posY + " + e + ".getEyeHeight() + " + e + ".getLook(1.0F).y * (" + dist + "), " + e + ".posZ + " + e + ".getLook(1.0F).z * (" + dist + "))">
-	<#return "(" + e + ").worldObj.rayTraceBlocks(" + _start + ", " + _end + ", " + _liquid + ", " + _ignore + ", " + _last + ")">
+	<#assign _end = "Vec3.createVectorHelper(" + e + ".posX + " + e + ".getLookVec().xCoord * (" + dist + "), " + e + ".posY + " + e + ".getEyeHeight() + " + e + ".getLookVec().yCoord * (" + dist + "), " + e + ".posZ + " + e + ".getLookVec().zCoord * (" + dist + "))">
+	<#return "(" + e + ").worldObj.func_147447_a(" + _start + ", " + _end + ", " + _liquid + ", " + _ignore + ", " + _last + ")">
 </#function>

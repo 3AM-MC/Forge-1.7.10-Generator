@@ -1,1 +1,1 @@
-(<#assign _e = input$entity>(${_e}).getLookVec().x)
+(<#assign _e = input$entity>(${_e}).getLookVec().xCoord)
