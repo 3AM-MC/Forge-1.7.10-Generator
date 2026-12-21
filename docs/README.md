@@ -1,3 +1,5 @@
+<img width="1000" alt="forge generator banner 1 7 10" src="https://github.com/user-attachments/assets/feacbe29-0fc8-4242-ac07-9a3894e1339b" />
+
 # Forge 1.7.10 Generator for MCreator 2026.3
 
 MCreator generator plugin for Minecraft Forge 1.7.10, targeting MCreator 2026.3
