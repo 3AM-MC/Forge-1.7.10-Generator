@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.3-1.0.24.898-beta
+### Fixes
+Fixed 4 bug(s).
+- Blocks whose light level is returned by a procedure kept their previous emitted light after block state changes.
+- Converted workspaces could fail to compile when procedures read configuration values or queried the held item of a non-player entity.
+- Converted workspaces could fail to compile when GUI slots used procedures for pickup or placement rules.
+- Entity tag and entity-blocking procedures could fail to compile or produce unresolved references in converted workspaces.
+
 ## 2026.3-1.0.23.886-beta
 ### New Content
 - Blockstate-dependent custom JSON models, textures, face rotations and cross render types render on Forge 1.7.10 through metadata-backed blockstate properties.
