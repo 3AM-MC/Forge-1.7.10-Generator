@@ -7,6 +7,7 @@
   configured behavior.
 -->
 <#include "/creativeTabs.ftl">
+<#include "/procedures.java.ftl">
 package ${package}.item;
 
 import java.util.List;
@@ -14,10 +15,15 @@ import java.util.List;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
+import ${package}.procedures.*;
 
 public class ${name}Item extends <#if (data.isFood)!false>ItemFood<#else>Item</#if> {
 
@@ -64,6 +70,27 @@ public class ${name}Item extends <#if (data.isFood)!false>ItemFood<#else>Item</#
     @Override
     public int getItemEnchantability() {
         return ${data.enchantability!0};
+    }
+
+    <#if hasProcedure(data.onRightClickedOnBlock)>
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
+        Object result = <@procedureToRetvalCode name=(data.onRightClickedOnBlock.getName()) dependencies=(data.onRightClickedOnBlock.getDependencies(generator.getWorkspace())) customVals={"world": "world", "x": "(double) x", "y": "(double) y", "z": "(double) z", "entity": "player", "direction": "ForgeDirection.getOrientation(side)", "itemstack": "stack"}/>;
+        if (result instanceof Boolean) {
+            return ((Boolean) result).booleanValue();
+        }
+        return "SUCCESS".equals(String.valueOf(result)) || "CONSUME".equals(String.valueOf(result));
+    }
+    </#if>
+
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        String key = getUnlocalizedName(stack);
+        String translated = StatCollector.translateToLocal(key);
+        if (translated != null && !translated.equals(key)) {
+            return translated.trim();
+        }
+        return super.getItemStackDisplayName(stack);
     }
 
     <#if (((data.creativeTabs)![])?size gt 1)>

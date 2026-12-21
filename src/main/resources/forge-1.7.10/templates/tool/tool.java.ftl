@@ -95,6 +95,7 @@ import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.EnumHelper;
 
@@ -145,6 +146,19 @@ public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif 
     @Override
     public EnumRarity getRarity(ItemStack stack) {
         return EnumRarity.${rarity};
+    }
+
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        String key = getUnlocalizedName(stack);
+        if (StatCollector.canTranslate(key)) {
+            return StatCollector.translateToLocal(key).trim();
+        }
+        String withSuffix = key + ".name";
+        if (StatCollector.canTranslate(withSuffix)) {
+            return StatCollector.translateToLocal(withSuffix).trim();
+        }
+        return super.getItemStackDisplayName(stack);
     }
 
     @Override

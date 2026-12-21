@@ -25,8 +25,11 @@ WITHER: Potion.wither
 HEALTH_BOOST: Potion.field_76434_w
 ABSORPTION: Potion.field_76444_x
 SATURATION: Potion.field_76443_y
-LUCK: Potion.field_76409_A
-UNLUCK: Potion.field_76405_D
+# Luck has no registered Potion instance in 1.7.10 (the vanilla field is null).
+# Fall back to the closest available positive / negative effects instead of
+# producing an effect id from a null Potion (which crashes when applied).
+LUCK: Potion.field_76434_w
+UNLUCK: Potion.weakness
 GLOWING: Potion.moveSpeed
 CONDUIT_POWER: Potion.waterBreathing
 DOLPHINS_GRACE: Potion.digSpeed

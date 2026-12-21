@@ -1,40 +1,43 @@
 <#include "mcitems.ftl">
 <#--
-  Forge 1.7.10 has no data pack tags. Custom BLOCKS tags declared in the
-  workspace are resolved at generation time into direct block comparisons.
-  Tags that are not declared for blocks (for example item-only tags) evaluate
-  to false, which matches the behaviour of an empty block tag.
+  Forge 1.7.10 has no data pack tags. Workspace ITEMS/BLOCKS tags (including
+  nested TAG entries and vanilla tags such as minecraft:replaceable) are
+  registered into the Ore Dictionary by the generated OreDictionary bridge.
+  Resolve the tag at runtime there so block metadata and aliases match the
+  same flattened entries used by recipes and tag-random procedures.
 -->
-<#assign _tagText = (input$b?trim)?replace('"', '')?replace("'", "")>
-<#assign _tagPath = _tagText?keep_after_last(":")>
 <#assign _stateExpr = mappedBlockToBlockStateCode(input$a)>
-<#assign _parts = []>
-<#if w.getWorkspace()?? && w.getWorkspace().getTagElements()??>
-    <#list w.getWorkspace().getTagElements() as _tag, _entries>
-        <#-- TagElement and its entries are rendered through toString(); the
-             workspace wrapper used by the generator does not expose their
-             methods as template methods. -->
-        <#assign _tagKey = _tag?string>
-        <#if _tagKey?starts_with("BLOCKS:") && _tagKey?keep_after_last(":") == _tagPath>
-            <#if _entries??>
-                <#list _entries as _entry>
-                    <#assign _entryName = _entry?string?keep_after("name=")?keep_before(", isManaged=")>
-                    <#assign _candidate = mappedBlockToBlock(_entryName)>
-                    <#if _candidate != "Blocks.air" && !_parts?seq_contains(_candidate)>
-                        <#assign _parts += [_candidate]>
-                    </#if>
-                </#list>
-            </#if>
-        </#if>
-    </#list>
-</#if>
-<#if _parts?size == 0>
-/*@logic*/false
-<#else>
 /*@logic*/(new Object() {
-    boolean test(MCBlockState state) {
+    boolean test(MCBlockState state, String tag) {
         Block block = state == null ? Blocks.air : state.getBlock();
-        return <#list _parts as _part>block == ${_part}<#if _part?has_next> || </#if></#list>;
+        int meta = state == null ? 0 : state.getMeta();
+        // Air has no ItemStack/ItemBlock in 1.7.10, so the Ore Dictionary
+        // bridge cannot represent it. It is replaceable in the vanilla tag.
+        if (block == Blocks.air && tag != null) {
+            String _tag = tag.trim().toLowerCase(java.util.Locale.ENGLISH);
+            if (_tag.startsWith("TAG:")) _tag = _tag.substring(4);
+            if (_tag.startsWith("#")) _tag = _tag.substring(1);
+            if (_tag.equals("minecraft:replaceable") || _tag.equals("replaceable")) {
+                return true;
+            }
+        }
+        java.util.List<ItemStack> stacks = ${package}.init.${JavaModName}OreDictionary.getOres(tag);
+        for (int i = 0; i < stacks.size(); i++) {
+            ItemStack stack = stacks.get(i);
+            if (stack == null || stack.getItem() == null) {
+                continue;
+            }
+            Block stackBlock = Block.getBlockFromItem(stack.getItem());
+            if (stack.getItem() instanceof net.minecraft.item.ItemBlock) {
+                Block itemBlock = ((net.minecraft.item.ItemBlock) stack.getItem()).field_150939_a;
+                if (itemBlock != null) {
+                    stackBlock = itemBlock;
+                }
+            }
+            if (stackBlock == block && (stack.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE || stack.getItemDamage() == meta)) {
+                return true;
+            }
+        }
+        return false;
     }
-}.test(${_stateExpr}))
-</#if>
+}.test(${_stateExpr}, ${input$b}))

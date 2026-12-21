@@ -11,10 +11,26 @@
 <#include "/creativeTabs.ftl">
 <#include "/procedures.java.ftl">
 <#function renderTypeId(b)>
+    <#local rt = -1>
     <#if b.renderType??>
-        <#return b.renderType()>
+        <#attempt>
+            <#local rt = b.renderType()>
+        <#recover>
+            <#attempt>
+                <#local rt = b.renderType>
+            <#recover>
+            </#attempt>
+        </#attempt>
     </#if>
-    <#return 0>
+    <#-- Converted workspace slabs expose their base through blockBase while the
+         runtime renderType getter reports the legacy sentinel -1. -->
+    <#if rt == -1 && (b.blockBase!"") == "Slab">
+        <#return 11>
+    </#if>
+    <#if rt < 0>
+        <#return 0>
+    </#if>
+    <#return rt>
 </#function>
 <#assign renderType = renderTypeId(data)>
 <#function faceTex tex fallback>
@@ -55,9 +71,11 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-<#if hasProcedure(data.onRightClicked)>
+<#if hasProcedure(data.onRightClicked) || ((data.customProperties![])?size gt 0)>
 import net.minecraftforge.common.util.ForgeDirection;
 import ${package}.util.MCBlockState;
+</#if>
+<#if hasProcedure(data.onRightClicked)>
 import ${package}.procedures.*;
 </#if>
 
@@ -65,9 +83,57 @@ import ${package}.procedures.*;
 <#assign opensGui = (data.openGUIOnRightClick!false) && (data.guiBoundTo!"")?has_content>
 <#assign hasComparator = hasInventory && (data.inventoryComparatorPower!false)>
 <#assign dropsInventory = hasInventory && (data.inventoryDropWhenDestroyed!false)>
+<#assign hasRedstoneLit = false>
+<#assign hasRedstonePowered = false>
+<#list (data.customProperties![]) as pv>
+    <#if pv.property().name == "LIT"><#assign hasRedstoneLit = true></#if>
+    <#if pv.property().name == "POWERED"><#assign hasRedstonePowered = true></#if>
+</#list>
+<#assign hasRedstoneState = hasRedstoneLit || hasRedstonePowered>
+<#-- Copper bulbs latch their light state on a rising redstone edge, while
+     redstone lamps follow the signal level directly. -->
+<#assign isToggleLight = hasRedstoneState && ((registryname?lower_case)?contains("bulb") || ((data.customModelName!"")?lower_case)?contains("bulb"))>
+<#assign hasStateJson = false>
+<#list (data.states![]) as state>
+<#if (state.renderType!0) == 2>
+<#assign hasStateJson = true>
+</#if>
+</#list>
 
 public class ${name}Block extends Block {
 
+<#if (data.customProperties![])?size gt 0>
+    static {
+        MCBlockState.registerSchema(${name}Block.class,
+<#list data.customProperties as pv>
+<#assign prop = pv.property()>
+<#assign defaultValue = pv.value()>
+<#if prop.arrayData??>
+                <#-- 1.7.10 stores block metadata in four bits. Only the default
+                     and the values referenced by explicit states need an enum
+                     slot, so unused Blockbench values must not consume bits. -->
+                <#assign enumValues = []>
+                <#list (data.getDefinedStates()![]) as combination>
+                    <#list combination.stateMap.entrySet() as entry>
+                        <#if entry.getKey().name == prop.name>
+                            <#assign enumValue = entry.getValue()?string>
+                            <#if enumValue != (defaultValue?string) && !enumValues?seq_contains(enumValue)>
+                                <#assign enumValues = enumValues + [enumValue]>
+                            </#if>
+                        </#if>
+                    </#list>
+                </#list>
+                new String[] { "E", "${prop.name?js_string}", "${(defaultValue?string)?js_string}"<#list enumValues as value>, "${value?js_string}"</#list> }<#if pv_has_next>,</#if>
+<#elseif prop.min??>
+                new String[] { "I", "${prop.name?js_string}", "${prop.min?c}", "${prop.max?c}" }<#if pv_has_next>,</#if>
+<#else>
+                new String[] { "B", "${prop.name?js_string}" }<#if pv_has_next>,</#if>
+</#if>
+</#list>
+        );
+    }
+
+</#if>
 <#if renderType == 10 || renderType == 11>
     @SideOnly(Side.CLIENT)
     private IIcon iconBottom;
@@ -278,7 +344,7 @@ public class ${name}Block extends Block {
 
     @Override
     public int getRenderType() {
-        return 1;
+        return <#if hasStateJson>${package}.init.${JavaModName}Blocks.CUSTOM_MODEL_RENDER_ID<#else>1</#if>;
     }
 
     @Override
@@ -384,6 +450,65 @@ public class ${name}Block extends Block {
         </#if>
         return <#if hasProcedure(data.onRightClicked)>true<#else>false</#if>;
     }
+    </#if>
+
+    <#if hasRedstoneState>
+    /**
+     * Keeps the LIT / POWERED block state properties in sync with the current
+     * redstone signal so state-dependent models and light levels stay accurate.
+     * Copper bulbs toggle on a rising edge; redstone lamps follow the signal.
+     */
+    private void updateRedstoneState(World worldIn, int x, int y, int z) {
+        int meta = worldIn.getBlockMetadata(x, y, z);
+        boolean powered = worldIn.isBlockIndirectlyGettingPowered(x, y, z);
+        int next = meta;
+        <#if isToggleLight>
+        MCBlockState current = new MCBlockState(this, meta);
+        boolean wasPowered = MCBlockState.getBooleanProperty(current, "POWERED");
+        boolean lit = MCBlockState.getBooleanProperty(current, "LIT");
+        if (powered && !wasPowered) {
+            lit = !lit;
+        }
+        next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(lit));
+        <#if hasRedstonePowered>
+        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
+        </#if>
+        <#else>
+        <#if hasRedstoneLit>
+        next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(powered));
+        </#if>
+        <#if hasRedstonePowered>
+        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
+        </#if>
+        </#if>
+        if (next != meta) {
+            worldIn.setBlockMetadataWithNotify(x, y, z, next, 3);
+        }
+    }
+
+    @Override
+    public void onBlockAdded(World worldIn, int x, int y, int z) {
+        super.onBlockAdded(worldIn, x, y, z);
+        if (!worldIn.isRemote) {
+            updateRedstoneState(worldIn, x, y, z);
+        }
+    }
+
+    @Override
+    public void onNeighborBlockChange(World worldIn, int x, int y, int z, Block neighbor) {
+        super.onNeighborBlockChange(worldIn, x, y, z, neighbor);
+        if (!worldIn.isRemote) {
+            updateRedstoneState(worldIn, x, y, z);
+        }
+    }
+
+    <#if hasRedstoneLit>
+    @Override
+    public int getLightValue(IBlockAccess worldIn, int x, int y, int z) {
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
+        return MCBlockState.getBooleanProperty(blockstate, "LIT") ? 15 : 0;
+    }
+    </#if>
     </#if>
 }
 <#-- @formatter:on -->

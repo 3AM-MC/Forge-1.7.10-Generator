@@ -139,6 +139,19 @@
         }
 
         @Override
+        public String getItemStackDisplayName(ItemStack stack) {
+            String key = getUnlocalizedName(stack);
+            if (net.minecraft.util.StatCollector.canTranslate(key)) {
+                return net.minecraft.util.StatCollector.translateToLocal(key).trim();
+            }
+            String withSuffix = key + ".name";
+            if (net.minecraft.util.StatCollector.canTranslate(withSuffix)) {
+                return net.minecraft.util.StatCollector.translateToLocal(withSuffix).trim();
+            }
+            return super.getItemStackDisplayName(stack);
+        }
+
+        @Override
         public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type) {
 <#if className == "Helmet" && customHelmet && helmetModelTexture?has_content>
             if (slot == 0 && type == null) {

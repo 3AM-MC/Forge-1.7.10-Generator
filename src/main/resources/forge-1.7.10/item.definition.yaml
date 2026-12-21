@@ -5,11 +5,11 @@ templates:
 base_types:
   - item
 
-# This batch supports the plain Item and ItemFood surfaces. Advanced item
-# models, inventories, procedures, music discs and combat behavior stay hidden
+# Supports plain items, food, Blockbench JSON item models (renderType 1) and
+# the right-click-on-block procedure hook. Unsupported surfaces stay hidden
 # until their 1.7.10 implementations exist.
 field_exclusions: [guiTexture, customProperties, states, animations,
-                   renderType, customModelName, recipeRemainder, destroyAnyBlock,
+                   recipeRemainder, destroyAnyBlock,
                    stayInGridWhenCrafting, damageOnCrafting, specialInformation,
                    immuneToFire, isPiglinCurrency, repairItems, glowCondition,
                    guiBoundTo, openGUIOnRightClick, inventorySize, inventoryStackSize,
@@ -22,7 +22,7 @@ field_exclusions: [guiTexture, customProperties, states, animations,
                    musicDiscLengthInTicks, musicDiscAnalogOutput,
                    isMusicDisc, musicDiscMusic, musicDiscDescription,
                    toolType, enableMeleeDamage, damageVsEntity, attackSpeed,
-                   useDuration, animation, onRightClickedOnBlock, onRightClickedInAir,
+                   useDuration, animation, onRightClickedInAir,
                    onItemUseFirst]
 
 localizationkeys:

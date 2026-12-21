@@ -27,14 +27,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.client.IItemRenderer;
 import org.lwjgl.opengl.GL11;
 
 /**
  * Renders Blockbench JSON block models (format 1.9.0) on Forge 1.7.10.
- * Face UVs in these models are texture pixel coordinates, so they are divided
- * by the real PNG dimensions read from the loaded resource pack.
+ * Face UVs in these models use Minecraft's standard 0..16 model UV space
+ * (Blockbench's texture_size is informational only). Animated textures are
+ * vertical sheets (width x width*frames); only the active frame is sampled.
  */
 @SideOnly(Side.CLIENT)
 public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
@@ -42,7 +45,11 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
     public static int RENDER_ID = 0;
     private static final CustomModelRenderer INSTANCE = new CustomModelRenderer();
     private static final Map<String, ModelEntry> MODELS = new HashMap<String, ModelEntry>();
+    private static final Map<String, Map<Integer, Variant>> STATE_MODELS = new HashMap<String, Map<Integer, Variant>>();
+    private static final Map<String, TextureRef> DEFAULT_CROSS = new HashMap<String, TextureRef>();
     private static final Map<String, ModelData> PARSED = new HashMap<String, ModelData>();
+    private static final Map<String, ModelEntry> ITEM_MODELS = new HashMap<String, ModelEntry>();
+    private static final ItemModelRenderer ITEM_RENDERER = new ItemModelRenderer();
 
     <#function renderTypeId(b)>
         <#local rt = 0>
@@ -59,11 +66,41 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         ${package}.init.${JavaModName}Blocks.CUSTOM_MODEL_RENDER_ID = RENDER_ID;
         RenderingRegistry.registerBlockHandler(RENDER_ID, INSTANCE);
 <#list (types.blocks![]) as block>
+<#assign blockId = modid + "." + block.getModElement().getRegistryName()>
+<#assign blockField = package + ".init." + JavaModName + "Blocks." + block.getModElement().getRegistryNameUpper()>
 <#if renderTypeId(block) == 2>
 <#assign modelRaw = block.customModelName!"">
 <#assign modelName = modelRaw?split(":")[0]>
-        add("${modid}.${block.getModElement().getRegistryName()}", "${modelName?js_string}", tex("${block.texture.format("%s:%s")}")<#list block.getTextureMap().entrySet() as texture>,
+        add("${blockId}", "${modelName?js_string}", tex("${block.texture.format("%s:%s")}")<#list block.getTextureMap().entrySet() as texture>,
                 "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(net.minecraft.item.Item.getItemFromBlock(${blockField}), ITEM_RENDERER);
+<#elseif renderTypeId(block) == 12>
+        addDefaultCross("${blockId}", tex("${block.texture.format("%s:%s")}"));
+</#if>
+<#if (block.getStateCombinations()![])?size gt 0>
+<#-- State-aware block models: each explicit state is encoded with the same
+     property schema that the generated block class registers. -->
+<#list block.getStateCombinations() as state>
+<#assign stateType = state.renderType!0>
+<#assign stateMetaArgs><#list state.stateMap.entrySet() as entry>"${entry.getKey().name?js_string}", <#if entry.getValue()?is_boolean>${entry.getValue()?c}<#elseif entry.getValue()?is_number>${entry.getValue()?c}<#else>"${entry.getValue()?js_string}"</#if><#if entry_has_next>, </#if></#list></#assign>
+<#if stateType == 2>
+<#assign stateModelRaw = state.customModelName!"">
+<#assign stateModelName = stateModelRaw?split(":")[0]>
+        addState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), 2, "${stateModelName?js_string}", tex("${state.texture.format("%s:%s")}")<#list state.getTextureMap().entrySet() as texture>,
+                "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+<#elseif stateType == 12>
+        addCrossState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), tex("${state.texture.format("%s:%s")}"));
+</#if>
+</#list>
+</#if>
+</#list>
+<#list (types.items![]) as item>
+<#if (item.renderType!0) == 1 && (item.customModelName!"")?has_content>
+<#assign itemModelRaw = item.customModelName>
+<#assign itemModelName = itemModelRaw?split(":")[0]>
+        addItem("${modid}.${item.getModElement().getRegistryName()}", "${itemModelName?js_string}", tex("${item.texture.format("%s:%s")}")<#list item.getTextureMap().entrySet() as texture>,
+                "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(${package}.init.${JavaModName}Items.${item.getModElement().getRegistryNameUpper()}, ITEM_RENDERER);
 </#if>
 </#list>
     }
@@ -84,25 +121,130 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         MODELS.put(blockName, new ModelEntry(model, fallback, textures));
     }
 
+    private static void addItem(String itemName, String model, TextureRef fallback, Object... pairs) {
+        Map<String, TextureRef> textures = new HashMap<String, TextureRef>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            textures.put((String) pairs[i], (TextureRef) pairs[i + 1]);
+        }
+        ITEM_MODELS.put(itemName, new ModelEntry(model, fallback, textures));
+    }
+
+    private static void addState(String blockName, int meta, int mask, int renderType, String model, TextureRef fallback, Object... pairs) {
+        Map<String, TextureRef> textures = new HashMap<String, TextureRef>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            textures.put((String) pairs[i], (TextureRef) pairs[i + 1]);
+        }
+        Map<Integer, Variant> variants = STATE_MODELS.get(blockName);
+        if (variants == null) {
+            variants = new HashMap<Integer, Variant>();
+            STATE_MODELS.put(blockName, variants);
+        }
+        variants.put(meta, new Variant(mask, renderType, new ModelEntry(model, fallback, textures), null));
+    }
+
+    private static void addCrossState(String blockName, int meta, int mask, TextureRef texture) {
+        Map<Integer, Variant> variants = STATE_MODELS.get(blockName);
+        if (variants == null) {
+            variants = new HashMap<Integer, Variant>();
+            STATE_MODELS.put(blockName, variants);
+        }
+        variants.put(meta, new Variant(mask, 12, null, texture));
+    }
+
+    private static void addDefaultCross(String blockName, TextureRef texture) {
+        DEFAULT_CROSS.put(blockName, texture);
+    }
+
+    private static ModelEntry findItemEntry(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) {
+            return null;
+        }
+        String name = stack.getItem().getUnlocalizedName();
+        ModelEntry entry = ITEM_MODELS.get(name);
+        if (entry == null && name.startsWith("item.")) {
+            entry = ITEM_MODELS.get(name.substring(5));
+        }
+        if (entry == null) {
+            entry = MODELS.get(name);
+            if (entry == null && name.startsWith("tile.")) {
+                entry = MODELS.get(name.substring(5));
+            }
+            if (entry == null) {
+                entry = MODELS.get("tile." + name);
+            }
+        }
+        return entry;
+    }
+
     @Override
     public void renderInventoryBlock(Block block, int metadata, int modelId, RenderBlocks renderer) {
     }
 
-    private static ModelEntry findEntry(Block block) {
+    private static String blockKey(Block block) {
         String name = block.getUnlocalizedName();
-        ModelEntry entry = MODELS.get(name);
-        if (entry == null && name.startsWith("tile.")) {
-            entry = MODELS.get(name.substring(5));
+        if (name.startsWith("tile.")) {
+            name = name.substring(5);
         }
+        return name;
+    }
+
+    private static ModelEntry findEntry(Block block) {
+        String name = blockKey(block);
+        ModelEntry entry = MODELS.get(name);
         if (entry == null) {
             entry = MODELS.get("tile." + name);
         }
         return entry;
     }
 
+    private static Variant findVariant(Block block, int metadata) {
+        Map<Integer, Variant> variants = STATE_MODELS.get(blockKey(block));
+        if (variants == null) {
+            return null;
+        }
+        int meta = metadata & 15;
+        Variant exact = variants.get(meta);
+        if (exact != null) {
+            return exact;
+        }
+        Variant match = null;
+        int bestBits = 0;
+        for (Map.Entry<Integer, Variant> item : variants.entrySet()) {
+            Variant candidate = item.getValue();
+            if (candidate.mask <= 0) {
+                continue;
+            }
+            if ((meta & candidate.mask) == (item.getKey().intValue() & candidate.mask)) {
+                int bits = Integer.bitCount(candidate.mask);
+                if (bits > bestBits) {
+                    bestBits = bits;
+                    match = candidate;
+                }
+            }
+        }
+        return match;
+    }
+
     @Override
     public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId, RenderBlocks renderer) {
-        ModelEntry entry = findEntry(block);
+        int metadata = world.getBlockMetadata(x, y, z);
+        Variant variant = findVariant(block, metadata);
+        ModelEntry entry = null;
+        if (variant != null) {
+            if (variant.renderType == 12) {
+                return renderCrossed(world, x, y, z, block, variant.crossTexture);
+            }
+            entry = variant.model;
+        }
+        if (entry == null) {
+            entry = findEntry(block);
+        }
+        if (entry == null) {
+            TextureRef cross = DEFAULT_CROSS.get(blockKey(block));
+            if (cross != null) {
+                return renderCrossed(world, x, y, z, block, cross);
+            }
+        }
         if (entry == null) {
             return false;
         }
@@ -131,7 +273,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                     quads = new ArrayList<float[][]>();
                     batches.put(texture, quads);
                 }
-                float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z);
+                float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z, data.textureWidth, data.textureHeight);
                 if (quad != null) {
                     quads.add(quad);
                 }
@@ -139,16 +281,17 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
         GL11.glDisable(GL11.GL_CULL_FACE);
         for (Map.Entry<TextureRef, List<float[][]>> batch : batches.entrySet()) {
+            batch.getKey().updateAnimation();
             mc.renderEngine.bindTexture(batch.getKey().location);
             tessellator.startDrawingQuads();
             tessellator.setBrightness(brightness);
             tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
             for (float[][] quad : batch.getValue()) {
                 for (int i = 0; i < 4; i++) {
-                    tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4]);
+                    tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4] * batch.getKey().vScale + batch.getKey().vOffset);
                 }
                 for (int i = 3; i >= 0; i--) {
-                    tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4]);
+                    tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4] * batch.getKey().vScale + batch.getKey().vOffset);
                 }
             }
             tessellator.draw();
@@ -157,6 +300,59 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture);
         tessellator.startDrawingQuads();
         return true;
+    }
+
+    /**
+     * Draws a plant-style crossed quad with a state specific texture. All
+     * geometry resources come from the vanilla renderer formula so stateful
+     * stems keep their normal size, placement and brightness.
+     */
+    private static boolean renderCrossed(IBlockAccess world, int x, int y, int z, Block block, TextureRef texture) {
+        if (texture == null || !resolve(texture)) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        Tessellator tessellator = Tessellator.instance;
+        int brightness = block.getMixedBrightnessForBlock(world, x, y, z);
+        tessellator.draw();
+        texture.updateAnimation();
+        mc.renderEngine.bindTexture(texture.location);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        tessellator.startDrawingQuads();
+        tessellator.setBrightness(brightness);
+        tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
+        double d7 = 0.45D;
+        double x0 = x + 0.5D - d7;
+        double x1 = x + 0.5D + d7;
+        double z0 = z + 0.5D - d7;
+        double z1 = z + 0.5D + d7;
+        double y0 = y;
+        double y1 = y + 1.0D;
+        float maxV = texture.vScale + texture.vOffset;
+        float minV = texture.vOffset;
+        float u0 = 0.0F;
+        float u1 = 1.0F;
+        quad(tessellator, x0, y1, z0, x0, y0, z0, x1, y0, z1, x1, y1, z1, u0, minV, u1, maxV);
+        quad(tessellator, x1, y1, z1, x1, y0, z1, x0, y0, z0, x0, y1, z0, u0, minV, u1, maxV);
+        quad(tessellator, x0, y1, z1, x0, y0, z1, x1, y0, z0, x1, y1, z0, u0, minV, u1, maxV);
+        quad(tessellator, x1, y1, z0, x1, y0, z0, x0, y0, z1, x0, y1, z1, u0, minV, u1, maxV);
+        tessellator.draw();
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture);
+        tessellator.startDrawingQuads();
+        return true;
+    }
+
+    private static void quad(Tessellator tessellator, double ax, double ay, double az, double bx, double by, double bz,
+            double cx, double cy, double cz, double dx, double dy, double dz, float u0, float v0, float u1, float v1) {
+        tessellator.addVertexWithUV(ax, ay, az, u0, v0);
+        tessellator.addVertexWithUV(bx, by, bz, u0, v1);
+        tessellator.addVertexWithUV(cx, cy, cz, u1, v1);
+        tessellator.addVertexWithUV(dx, dy, dz, u1, v0);
+        tessellator.addVertexWithUV(dx, dy, dz, u1, v0);
+        tessellator.addVertexWithUV(cx, cy, cz, u1, v1);
+        tessellator.addVertexWithUV(bx, by, bz, u0, v1);
+        tessellator.addVertexWithUV(ax, ay, az, u0, v0);
     }
 
     @Override
@@ -175,7 +371,8 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
         ref.resolved = true;
         try {
-            ResourceLocation location = new ResourceLocation(ref.namespace, "textures/blocks/" + ref.name + ".png");
+            String folder = ref.name.startsWith("icon_") ? "textures/items/" : "textures/blocks/";
+            ResourceLocation location = new ResourceLocation(ref.namespace, folder + ref.name + ".png");
             InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(location).getInputStream();
             try {
                 BufferedImage image = ImageIO.read(stream);
@@ -188,6 +385,39 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                 stream.close();
             }
             ref.location = location;
+            if (ref.height > ref.width && ref.height % ref.width == 0) {
+                ResourceLocation metaLocation = new ResourceLocation(ref.namespace, folder + ref.name + ".png.mcmeta");
+                try {
+                    InputStream metaStream = Minecraft.getMinecraft().getResourceManager().getResource(metaLocation).getInputStream();
+                    try {
+                        JsonElement metaElement = new JsonParser().parse(new InputStreamReader(metaStream, "UTF-8"));
+                        JsonObject animation = metaElement.getAsJsonObject().getAsJsonObject("animation");
+                        ref.frames = ref.height / ref.width;
+                        ref.vScale = 1.0F / ref.frames;
+                        if (animation != null) {
+                            if (animation.has("frametime")) {
+                                ref.frameTime = Math.max(1, animation.get("frametime").getAsInt());
+                            }
+                            if (animation.has("frames") && animation.get("frames").isJsonArray()) {
+                                JsonArray frameArray = animation.getAsJsonArray("frames");
+                                int[] order = new int[frameArray.size()];
+                                for (int i = 0; i < order.length; i++) {
+                                    JsonElement frame = frameArray.get(i);
+                                    order[i] = frame.isJsonObject() ? frame.getAsJsonObject().get("index").getAsInt() : frame.getAsInt();
+                                }
+                                if (order.length > 0) {
+                                    ref.frameOrder = order;
+                                }
+                            }
+                        }
+                    } finally {
+                        metaStream.close();
+                    }
+                } catch (Exception notAnimated) {
+                    ref.frames = 1;
+                    ref.vScale = 1.0F;
+                }
+            }
             return ref.width > 0 && ref.height > 0;
         } catch (Exception ex) {
             System.err.println("[${modid}] Missing custom model texture: " + ref.namespace + ":" + ref.name);
@@ -195,7 +425,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
     }
 
-    private static float[][] buildQuad(Box box, String faceName, Face face, TextureRef texture, int bx, int by, int bz) {
+    private static float[][] buildQuad(Box box, String faceName, Face face, TextureRef texture, int bx, int by, int bz, float textureWidth, float textureHeight) {
         float x0 = box.minX, x1 = box.maxX, y0 = box.minY, y1 = box.maxY, z0 = box.minZ, z1 = box.maxZ;
         float[][] corners;
         String dir = faceName.toLowerCase(Locale.ROOT);
@@ -267,8 +497,9 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             result[i][0] = bx + vx;
             result[i][1] = by + vy;
             result[i][2] = bz + vz;
-            result[i][3] = u / texture.width;
-            result[i][4] = v / texture.height;
+            // Java model UVs are always expressed in the 0..16 coordinate space.
+            result[i][3] = u / 16.0F;
+            result[i][4] = v / 16.0F;
         }
         return result;
     }
@@ -287,6 +518,13 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                 root = new JsonParser().parse(new InputStreamReader(stream, "UTF-8")).getAsJsonObject();
             } finally {
                 stream.close();
+            }
+            if (root.has("texture_size")) {
+                float[] size = floats(root.getAsJsonArray("texture_size"));
+                if (size.length >= 2 && size[0] > 0.0F && size[1] > 0.0F) {
+                    data.textureWidth = size[0];
+                    data.textureHeight = size[1];
+                }
             }
             JsonArray elements = root.getAsJsonArray("elements");
             for (JsonElement element : elements) {
@@ -360,6 +598,20 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
     }
 
+    private static final class Variant {
+        final int mask;
+        final int renderType;
+        final ModelEntry model;
+        final TextureRef crossTexture;
+
+        Variant(int mask, int renderType, ModelEntry model, TextureRef crossTexture) {
+            this.mask = mask;
+            this.renderType = renderType;
+            this.model = model;
+            this.crossTexture = crossTexture;
+        }
+    }
+
     private static final class TextureRef {
         final String namespace;
         final String name;
@@ -367,15 +619,36 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         int width;
         int height;
         boolean resolved;
+        int frames = 1;
+        int frameTime = 1;
+        int[] frameOrder;
+        float vScale = 1.0F;
+        float vOffset = 0.0F;
 
         TextureRef(String namespace, String name) {
             this.namespace = namespace;
             this.name = name;
         }
+
+        void updateAnimation() {
+            if (frames <= 1) {
+                return;
+            }
+            int count = frameOrder != null ? frameOrder.length : frames;
+            long step = System.currentTimeMillis() / 50L / frameTime;
+            int position = (int) (step % count);
+            int frame = frameOrder != null ? frameOrder[position] : position;
+            if (frame < 0 || frame >= frames) {
+                frame = 0;
+            }
+            vOffset = frame * vScale;
+        }
     }
 
     private static final class ModelData {
         final List<Box> boxes = new ArrayList<Box>();
+        float textureWidth = 16.0F;
+        float textureHeight = 16.0F;
     }
 
     private static final class Box {
@@ -390,6 +663,94 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         float u1, v1, u2, v2;
         int rotation;
         String texture;
+    }
+
+    /**
+     * Draws the same Blockbench geometry for inventory icons, dropped items and
+     * both hand views. Forge provides the block-style transforms; the parsed
+     * boxes are already normalized to the item cube (0..1).
+     */
+    private static final class ItemModelRenderer implements IItemRenderer {
+
+        @Override
+        public boolean handleRenderType(ItemStack item, ItemRenderType type) {
+            return findItemEntry(item) != null;
+        }
+
+        @Override
+        public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
+            if (type == ItemRenderType.INVENTORY) {
+                return helper == ItemRendererHelper.INVENTORY_BLOCK;
+            }
+            if (type == ItemRenderType.ENTITY) {
+                return helper == ItemRendererHelper.ENTITY_ROTATION || helper == ItemRendererHelper.BLOCK_3D;
+            }
+            if (type == ItemRenderType.EQUIPPED || type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
+                return helper == ItemRendererHelper.EQUIPPED_BLOCK;
+            }
+            return false;
+        }
+
+        @Override
+        public void renderItem(ItemRenderType type, ItemStack stack, Object... data) {
+            ModelEntry entry = findItemEntry(stack);
+            if (entry == null) {
+                return;
+            }
+            ModelData model = loadModel(entry.model);
+            if (model.boxes.isEmpty()) {
+                return;
+            }
+            Map<TextureRef, List<float[][]>> batches = new LinkedHashMap<TextureRef, List<float[][]>>();
+            for (Box box : model.boxes) {
+                for (Map.Entry<String, Face> faceEntry : box.faces.entrySet()) {
+                    Face face = faceEntry.getValue();
+                    TextureRef texture = entry.textures.get(face.texture);
+                    if (texture == null) {
+                        texture = entry.fallback;
+                    }
+                    if (texture == null || !resolve(texture)) {
+                        continue;
+                    }
+                    List<float[][]> quads = batches.get(texture);
+                    if (quads == null) {
+                        quads = new ArrayList<float[][]>();
+                        batches.put(texture, quads);
+                    }
+                    float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, 0, 0, 0, model.textureWidth, model.textureHeight);
+                    if (quad != null) {
+                        quads.add(quad);
+                    }
+                }
+            }
+            if (batches.isEmpty()) {
+                return;
+            }
+            Minecraft mc = Minecraft.getMinecraft();
+            Tessellator tessellator = Tessellator.instance;
+            GL11.glPushMatrix();
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            for (Map.Entry<TextureRef, List<float[][]>> batch : batches.entrySet()) {
+                batch.getKey().updateAnimation();
+                mc.renderEngine.bindTexture(batch.getKey().location);
+                tessellator.startDrawingQuads();
+                tessellator.setBrightness(0xF000F0);
+                tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
+                for (float[][] quad : batch.getValue()) {
+                    for (int i = 0; i < 4; i++) {
+                        tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4] * batch.getKey().vScale + batch.getKey().vOffset);
+                    }
+                    for (int i = 3; i >= 0; i--) {
+                        tessellator.addVertexWithUV(quad[i][0], quad[i][1], quad[i][2], quad[i][3], quad[i][4] * batch.getKey().vScale + batch.getKey().vOffset);
+                    }
+                }
+                tessellator.draw();
+            }
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glPopMatrix();
+        }
     }
 }
 <#-- @formatter:on -->
