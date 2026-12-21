@@ -186,8 +186,10 @@
         <#assign mapped = mcItemMapped(mappedItem)>
         <#if mapped?contains("#")>
             <#return mapped?keep_before("#")>
-        <#else>
+        <#elseif mapped?starts_with("Blocks.") || mapped?starts_with("net.minecraft.block.") || mapped?starts_with("com.") || mapped?starts_with("mod.")>
             <#return mapped>
+        <#else>
+            <#return "Blocks.air">
         </#if>
     <#elseif mappedItem?is_string>
         <#assign rawString = mappedItem?trim>
@@ -206,6 +208,8 @@
             <#return customMCItemToBlock(rawString)>
         <#elseif rawString?starts_with("Blocks.") || rawString?starts_with("net.minecraft.")>
             <#return rawString?keep_before("#")>
+        <#elseif rawString?starts_with("Items.")>
+            <#return "Blocks.air">
         <#elseif rawString?starts_with("new MCBlockState") && rawString?ends_with(")")>
             <#assign inner = rawString?keep_before_last(")")?keep_after("new MCBlockState(")>
             <#if inner?contains(", ")>

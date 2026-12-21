@@ -16,8 +16,8 @@ import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
 import net.minecraft.dispenser.IBlockSource;
 import net.minecraft.dispenser.IPosition;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 public class ${name}ItemExtension {
 
@@ -30,7 +30,7 @@ public class ${name}ItemExtension {
 				double x = source.getX();
 				double y = source.getY();
 				double z = source.getZ();
-				EnumFacing direction = BlockDispenser.func_149937_b(source.getBlockMetadata());
+				ForgeDirection direction = ForgeDirection.getOrientation(source.getBlockMetadata());
 				IPosition position = BlockDispenser.func_149939_a(source);
 				ItemStack itemstack = stack;
 				<#if hasProcedure(data.dispenseSuccessCondition)>
