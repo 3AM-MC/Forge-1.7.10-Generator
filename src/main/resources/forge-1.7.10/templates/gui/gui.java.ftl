@@ -383,8 +383,9 @@ public class ${name}Gui {
 					StatCollector.translateToLocal("gui.${modid}.${registryname}.${component.getName()}_suffix"),
 					${component.min?c}, ${component.max?c}, ${component.value?c}, ${(component.step < 1)?c}, true, new GuiSlider.ISlider() {
 						@Override public void onChangeSliderValue(GuiSlider slider) {
-							if (!GuiWindow.this.applyingState) {
-								${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getValue());
+if (!GuiWindow.this.applyingState) {
+${JavaModName}GUIs.State.putClient("${component.getName()}", Double.valueOf(slider.getValue()));
+${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getValue());
 								<#if data.hasSliderEvents()>
 								${name}GuiMessages.sendSlider(${slid}, slider.getValue(), GuiWindow.this.x, GuiWindow.this.y, GuiWindow.this.z);
 								</#if>

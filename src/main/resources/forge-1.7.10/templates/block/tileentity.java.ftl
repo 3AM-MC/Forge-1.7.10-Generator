@@ -9,6 +9,8 @@
 package ${package}.block.entity;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -21,6 +23,11 @@ import net.minecraft.util.StatCollector;
 public class ${name}BlockEntity extends TileEntity implements IInventory {
 
 	private final ItemStack[] inventory = new ItemStack[${data.inventorySize?c}];
+	<#-- Arbitrary persistent block NBT lives beside the inventory. Procedures
+	     commonly read a copy of writeToNBT, change one tag and apply it with
+	     readFromNBT; without this store every custom key would be discarded. -->
+	private NBTTagCompound extraData = new NBTTagCompound();
+	private static final Set<String> RESERVED_NBT_KEYS = new HashSet<String>(Arrays.asList("id", "x", "y", "z", "Items"));
 
 	@Override public int getSizeInventory() {
 		return inventory.length;
@@ -100,6 +107,11 @@ public class ${name}BlockEntity extends TileEntity implements IInventory {
 			}
 		}
 		compound.setTag("Items", items);
+		for (String key : extraData.func_150296_c()) {
+			if (!RESERVED_NBT_KEYS.contains(key)) {
+				compound.setTag(key, extraData.getTag(key));
+			}
+		}
 	}
 
 	@Override public void readFromNBT(NBTTagCompound compound) {
@@ -113,6 +125,14 @@ public class ${name}BlockEntity extends TileEntity implements IInventory {
 				inventory[slot] = ItemStack.loadItemStackFromNBT(item);
 			}
 		}
+		NBTTagCompound restored = new NBTTagCompound();
+		for (String key : compound.func_150296_c()) {
+			if (!RESERVED_NBT_KEYS.contains(key)) {
+				restored.setTag(key, compound.getTag(key));
+			}
+		}
+		extraData = restored;
+		markDirty();
 	}
 
 }

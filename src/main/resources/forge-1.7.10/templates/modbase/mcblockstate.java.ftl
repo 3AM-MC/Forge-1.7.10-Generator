@@ -72,6 +72,24 @@ public final class MCBlockState {
      */
 
     private static final Map<Class<?>, Schema> SCHEMAS = new HashMap<Class<?>, Schema>();
+    private static final ThreadLocal<String> PLACED_FACING = new ThreadLocal<String>();
+
+    /**
+     * Placement context for a block whose rotation property does not fit into
+     * the four metadata bits next to its other properties. The value is only
+     * visible while the placement callbacks (onBlockPlaced/onBlockAdded) run.
+     */
+    public static void setPlacementFacing(net.minecraftforge.common.util.ForgeDirection direction) {
+        if (direction == null) {
+            PLACED_FACING.remove();
+        } else {
+            PLACED_FACING.set(direction.name().toLowerCase(Locale.ENGLISH));
+        }
+    }
+
+    public static void clearPlacementFacing() {
+        PLACED_FACING.remove();
+    }
 
     private static final class Schema {
         final List<Property> properties = new ArrayList<Property>();
@@ -185,6 +203,10 @@ public final class MCBlockState {
         return null;
     }
 
+    public static boolean hasProperty(Block block, String name) {
+        return findProperty(block, name) != null;
+    }
+
     private static String findEnumValue(Property property, String value) {
         if (property == null || property.values == null || value == null) {
             return null;
@@ -248,6 +270,16 @@ public final class MCBlockState {
         if (found != null && found.kind == 'E') {
             int index = (state.meta >>> found.offset) & found.mask();
             return found.values[index < found.values.length ? index : 0];
+        }
+        String wanted = normalize(property);
+        if ("facing".equals(wanted)) {
+            String placed = PLACED_FACING.get();
+            if (placed != null) {
+                return placed;
+            }
+        } else if ("axis".equals(wanted)) {
+            int axisMeta = state.meta & 12;
+            return axisMeta == 4 ? "x" : (axisMeta == 8 ? "z" : "y");
         }
         if (state.variant != null) {
             return state.variant;
@@ -382,6 +414,30 @@ public final class MCBlockState {
         }
         Block block = state.block;
         int meta = state.meta;
+        Property facingProperty = findProperty(block, "facing");
+        if (facingProperty != null) {
+            String value = getEnumProperty(state, "facing");
+            try {
+                return net.minecraftforge.common.util.ForgeDirection.valueOf(value.toUpperCase(Locale.ENGLISH));
+            } catch (IllegalArgumentException ignored) {
+                return net.minecraftforge.common.util.ForgeDirection.NORTH;
+            }
+        }
+        Property axisProperty = findProperty(block, "axis");
+        if (axisProperty != null) {
+            String value = getEnumProperty(state, "axis");
+            return "x".equals(value) ? net.minecraftforge.common.util.ForgeDirection.EAST
+                    : ("z".equals(value) ? net.minecraftforge.common.util.ForgeDirection.SOUTH
+                    : net.minecraftforge.common.util.ForgeDirection.UP);
+        }
+        String placed = PLACED_FACING.get();
+        if (placed != null) {
+            try {
+                return net.minecraftforge.common.util.ForgeDirection.valueOf(placed.toUpperCase(Locale.ENGLISH));
+            } catch (IllegalArgumentException ignored) {
+                // Fall through to the metadata based defaults.
+            }
+        }
         if (block instanceof net.minecraft.block.BlockRotatedPillar) {
             int axis = meta & 12;
             if (axis == 4) {
@@ -438,6 +494,20 @@ public final class MCBlockState {
         Block block = state.block;
         int meta = state.meta;
         int next = meta;
+        if (findProperty(block, "facing") != null) {
+            String facing = direction.name().toLowerCase(Locale.ENGLISH);
+            if (findEnumValue(findProperty(block, "facing"), facing) != null) {
+                return withEnumProperty(state, "facing", facing);
+            }
+            return state;
+        }
+        if (findProperty(block, "axis") != null) {
+            String axis = direction == net.minecraftforge.common.util.ForgeDirection.UP
+                    || direction == net.minecraftforge.common.util.ForgeDirection.DOWN ? "y"
+                    : (direction == net.minecraftforge.common.util.ForgeDirection.EAST
+                    || direction == net.minecraftforge.common.util.ForgeDirection.WEST ? "x" : "z");
+            return withEnumProperty(state, "axis", axis);
+        }
         if (block instanceof net.minecraft.block.BlockRotatedPillar) {
             if (direction == net.minecraftforge.common.util.ForgeDirection.EAST || direction == net.minecraftforge.common.util.ForgeDirection.WEST) {
                 next = (meta & ~12) | 4;

@@ -127,9 +127,13 @@ import ${package}.procedures.*;
     <#if pv.property().name == "POWERED"><#assign hasRedstonePowered = true></#if>
 </#list>
 <#assign hasRedstoneState = hasRedstoneLit || hasRedstonePowered>
-<#-- Copper bulbs latch their light state on a rising redstone edge, while
-     redstone lamps follow the signal level directly. -->
-<#assign isToggleLight = hasRedstoneState && ((registryname?lower_case)?contains("bulb") || ((data.customModelName!"")?lower_case)?contains("bulb"))>
+<#assign hasRedstoneOnHandler = hasProcedure(data.onRedstoneOn)>
+<#assign hasRedstoneOffHandler = hasProcedure(data.onRedstoneOff)>
+<#assign hasExplicitRedstoneHandler = hasRedstoneOnHandler || hasRedstoneOffHandler>
+<#assign hasRedstoneHandlers = hasRedstoneState || hasExplicitRedstoneHandler>
+<#-- A block declaring both LIT and POWERED latches its light on a rising edge;
+     a block with only LIT follows the signal. Explicit procedures own LIT. -->
+<#assign isToggleLight = hasRedstoneLit && hasRedstonePowered>
 <#assign fixedLuminance = 0>
 <#if data.luminance?? && !hasLuminanceProcedure>
     <#assign fixedLuminance = data.luminance.getFixedValue()>
@@ -151,10 +155,26 @@ import ${package}.procedures.*;
 <#elseif renderType == 24><#assign baseClassName = "BlockStairs">
 <#elseif renderType == 25><#assign baseClassName = "BlockWall">
 </#if>
+<#assign rotationProperty = "">
+<#assign rotationValues = []>
+<#assign rotationMode = data.rotationMode!0>
+<#if baseClassName == "Block">
+    <#if rotationMode == 1 || rotationMode == 3>
+        <#assign rotationProperty = "facing">
+        <#assign rotationValues = ["north", "east", "south", "west"]>
+    <#elseif rotationMode == 2 || rotationMode == 4>
+        <#assign rotationProperty = "facing">
+        <#assign rotationValues = ["down", "up", "north", "south", "west", "east"]>
+    <#elseif rotationMode == 5>
+        <#assign rotationProperty = "axis">
+        <#assign rotationValues = ["y", "x", "z"]>
+    </#if>
+</#if>
+<#assign customPropCount = (data.customProperties![])?size>
 
 public class ${name}Block extends ${baseClassName} {
 
-<#if (data.customProperties![])?size gt 0>
+<#if customPropCount gt 0 || rotationProperty != "">
     static {
         MCBlockState.registerSchema(${name}Block.class,
 <#list data.customProperties as pv>
@@ -175,13 +195,16 @@ public class ${name}Block extends ${baseClassName} {
                         </#if>
                     </#list>
                 </#list>
-                new String[] { "E", "${prop.name?js_string}", "${(defaultValue?string)?js_string}"<#list enumValues as value>, "${value?js_string}"</#list> }<#if pv_has_next>,</#if>
+                new String[] { "E", "${prop.name?js_string}", "${(defaultValue?string)?js_string}"<#list enumValues as value>, "${value?js_string}"</#list> }<#if pv_has_next || rotationProperty != "">,</#if>
 <#elseif prop.min??>
-                new String[] { "I", "${prop.name?js_string}", "${prop.min?c}", "${prop.max?c}" }<#if pv_has_next>,</#if>
+                new String[] { "I", "${prop.name?js_string}", "${prop.min?c}", "${prop.max?c}" }<#if pv_has_next || rotationProperty != "">,</#if>
 <#else>
-                new String[] { "B", "${prop.name?js_string}" }<#if pv_has_next>,</#if>
+                new String[] { "B", "${prop.name?js_string}" }<#if pv_has_next || rotationProperty != "">,</#if>
 </#if>
 </#list>
+<#if rotationProperty != "">
+                new String[] { "E", "${rotationProperty}", <#list rotationValues as value>"${value}"<#if value_has_next>, </#if></#list> }
+</#if>
         );
     }
 
@@ -367,9 +390,9 @@ public class ${name}Block extends ${baseClassName} {
         if (world.isRemote) {
             return;
         }
-        <#if hasRedstoneState>
-        updateRedstoneState(world, x, y, z);
-        </#if>
+<#if hasRedstoneHandlers>
+updateRedstoneState(world, x, y, z);
+</#if>
         int metadata = world.getBlockMetadata(x, y, z);
         if (metadata != 0 && metadata != 8) {
             return;
@@ -402,6 +425,49 @@ public class ${name}Block extends ${baseClassName} {
                 dropBlockAsItem(world, x, y, z, new ItemStack(this, 1, 0));
             }
         }
+    }
+</#if>
+
+<#if rotationProperty != "">
+    @Override
+    public int onBlockPlaced(World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ, int metadata) {
+        ForgeDirection placedDirection = ForgeDirection.getOrientation(side);
+<#if rotationMode == 1 || rotationMode == 3>
+        MCBlockState.setPlacementFacing(placedDirection);
+        return metadata;
+<#elseif rotationMode == 2 || rotationMode == 4>
+        if (MCBlockState.hasProperty(this, "facing")) {
+            return MCBlockState.setProperty(this, metadata, "facing", placedDirection.name().toLowerCase(java.util.Locale.ENGLISH));
+        }
+        MCBlockState.setPlacementFacing(placedDirection);
+        return metadata;
+<#else>
+        if (MCBlockState.hasProperty(this, "axis")) {
+            String axis = (placedDirection == ForgeDirection.UP || placedDirection == ForgeDirection.DOWN) ? "y"
+                    : ((placedDirection == ForgeDirection.EAST || placedDirection == ForgeDirection.WEST) ? "x" : "z");
+            return MCBlockState.setProperty(this, metadata, "axis", axis);
+        }
+        return metadata;
+</#if>
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, net.minecraft.entity.EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, x, y, z, placer, stack);
+<#if rotationMode == 1 || rotationMode == 3>
+        if (placer != null) {
+            int yawIndex = net.minecraft.util.MathHelper.floor_double((double) (placer.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3;
+            String facing = yawIndex == 0 ? "north" : (yawIndex == 1 ? "east" : (yawIndex == 2 ? "south" : "west"));
+            int currentMeta = world.getBlockMetadata(x, y, z);
+            if (MCBlockState.hasProperty(this, "facing")) {
+                int nextMeta = MCBlockState.setProperty(this, currentMeta, "facing", facing);
+                if (nextMeta != currentMeta) {
+                    world.setBlockMetadataWithNotify(x, y, z, nextMeta, 3);
+                }
+            }
+        }
+</#if>
+        MCBlockState.clearPlacementFacing();
     }
 </#if>
 
@@ -607,33 +673,52 @@ public class ${name}Block extends ${baseClassName} {
     }
     </#if>
 
-    <#if hasRedstoneState>
+    <#if hasRedstoneHandlers>
     /**
-     * Keeps the LIT / POWERED block state properties in sync with the current
-     * redstone signal so state-dependent models and light levels stay accurate.
-     * Copper bulbs toggle on a rising edge; redstone lamps follow the signal.
+     * Keeps LIT / POWERED properties in sync with the redstone signal and
+     * dispatches the element's onRedstoneOn / onRedstoneOff procedures.
+     * Blocks declaring both LIT and POWERED latch their light on a rising
+     * edge. Blocks with only LIT follow the signal level. If the element
+     * defines a redstone procedure, that procedure owns the LIT property.
      */
     private void updateRedstoneState(World worldIn, int x, int y, int z) {
+        World world = worldIn;
         int meta = worldIn.getBlockMetadata(x, y, z);
         boolean powered = worldIn.isBlockIndirectlyGettingPowered(x, y, z);
+        MCBlockState blockstate = new MCBlockState(this, meta);
+        <#if hasRedstonePowered>
+        boolean wasPowered = MCBlockState.getBooleanProperty(blockstate, "POWERED");
+        <#elseif hasRedstoneLit>
+        boolean wasPowered = MCBlockState.getBooleanProperty(blockstate, "LIT");
+        <#else>
+        boolean wasPowered = powered;
+        </#if>
+        <#if hasRedstoneOnHandler>
+        if (powered && (!wasPowered<#if !hasRedstoneState> || true</#if>)) {
+            <@procedureOBJToCode data.onRedstoneOn/>
+            meta = worldIn.getBlockMetadata(x, y, z);
+        }
+        </#if>
+        <#if hasRedstoneOffHandler>
+        if (!powered && wasPowered) {
+            blockstate = new MCBlockState(this, meta);
+            <@procedureOBJToCode data.onRedstoneOff/>
+            meta = worldIn.getBlockMetadata(x, y, z);
+        }
+        </#if>
         int next = meta;
+        <#if hasRedstonePowered>
+        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
+        </#if>
+        <#if hasRedstoneLit && !hasExplicitRedstoneHandler>
         <#if isToggleLight>
-        MCBlockState current = new MCBlockState(this, meta);
-        boolean wasPowered = MCBlockState.getBooleanProperty(current, "POWERED");
-        boolean lit = MCBlockState.getBooleanProperty(current, "LIT");
+        boolean lit = MCBlockState.getBooleanProperty(blockstate, "LIT");
         if (powered && !wasPowered) {
             lit = !lit;
         }
         next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(lit));
-        <#if hasRedstonePowered>
-        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
-        </#if>
         <#else>
-        <#if hasRedstoneLit>
         next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(powered));
-        </#if>
-        <#if hasRedstonePowered>
-        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
         </#if>
         </#if>
         if (next != meta) {
@@ -642,15 +727,36 @@ public class ${name}Block extends ${baseClassName} {
         }
     }
 
+    <#if hasProcedure(data.onBlockAdded)>
+    @Override
+    public void onBlockAdded(World worldIn, int x, int y, int z) {
+        super.onBlockAdded(worldIn, x, y, z);
+        <#if hasRedstoneState>
+        if (!worldIn.isRemote) {
+            updateRedstoneState(worldIn, x, y, z);
+        }
+        </#if>
+        World world = worldIn;
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
+        <@procedureOBJToCode data.onBlockAdded/>
+        <#if rotationProperty != "">
+        MCBlockState.clearPlacementFacing();
+        </#if>
+    }
+    <#elseif hasRedstoneState>
     @Override
     public void onBlockAdded(World worldIn, int x, int y, int z) {
         super.onBlockAdded(worldIn, x, y, z);
         if (!worldIn.isRemote) {
             updateRedstoneState(worldIn, x, y, z);
         }
+        <#if rotationProperty != "">
+        MCBlockState.clearPlacementFacing();
+        </#if>
     }
+    </#if>
 
-    <#if hasRedstoneState && renderType != 11>
+    <#if hasRedstoneHandlers && renderType != 11>
     @Override
     public void onNeighborBlockChange(World worldIn, int x, int y, int z, Block neighbor) {
         super.onNeighborBlockChange(worldIn, x, y, z, neighbor);
@@ -667,6 +773,15 @@ public class ${name}Block extends ${baseClassName} {
         return MCBlockState.getBooleanProperty(blockstate, "LIT") ? 15 : 0;
     }
     </#if>
+    </#if>
+
+    <#if hasProcedure(data.onTickUpdate)>
+    @Override
+    public void updateTick(World worldIn, int x, int y, int z, Random random) {
+        World world = worldIn;
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
+        <@procedureOBJToCode data.onTickUpdate/>
+    }
     </#if>
 
     <#if hasLuminanceProcedure>
