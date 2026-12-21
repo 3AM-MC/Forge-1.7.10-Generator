@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.3-1.0.25.910-beta
+### Fixes
+Fixed 3 bug(s).
+- Item extension procedures for dispensers could fail to compile because the generated direction value used an incompatible type.
+- Procedures that replace a block could generate invalid code when the selected block had no Forge 1.7.10 block mapping.
+- Biome ground and filler block fields could generate an item expression instead of a block expression for unmapped blocks.
+
 ## 2026.3-1.0.24.907-beta
 ### New Content
 - Doors and trapdoors from converted workspaces now place and render as two-block doors and native trapdoors instead of full-block cubes.
