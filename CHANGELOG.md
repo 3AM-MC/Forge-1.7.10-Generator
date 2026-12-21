@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.3-1.0.26.915-beta
+### New Content
+- Generated tile entities now keep procedure-managed custom NBT data alongside their inventories.
+### Changes
+- Block procedures now run for scheduled ticks, block placement and redstone changes according to their element triggers.
+### Fixes
+Fixed 5 bug(s).
+- GUI sliders could jump back while dragging because their client-side state was not updated.
+- Procedures that read an item registry name from an empty or invalid stack could throw an exception.
+- Machines could lose their saved working state and inventory data after reloading a world.
+- Blocks with a custom rotation mode could expose incorrect facing or axis property values to procedures.
+- Redstone and scheduled-tick procedures attached to generated blocks could fail to execute.
+
 ## 2026.3-1.0.25.910-beta
 ### Fixes
 Fixed 3 bug(s).
