@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.3-1.0.24.907-beta
+### New Content
+- Doors and trapdoors from converted workspaces now place and render as two-block doors and native trapdoors instead of full-block cubes.
+### Changes
+- Generated developers workspaces move incompatible save folders into a quarantine folder before starting the Forge 1.7.10 client.
+### Fixes
+Fixed 6 bug(s).
+- Converted Forge 1.7.10 workspaces could fail to start because modern save worlds were present.
+- Door items did not place complete doors and trapdoors rendered as full blocks.
+- Procedures that changed boolean, enum or integer block properties could update the wrong property bits or ignore the property name.
+- Procedure-driven light level changes on blocks with mixed properties could fail to refresh their emitted light.
+- Procedures using extension templates could be generated with an invalid class brace layout.
+- Custom GUI screen textures could be generated outside the workspace resource folders.
+
 ## 2026.3-1.0.24.898-beta
 ### Fixes
 Fixed 4 bug(s).
