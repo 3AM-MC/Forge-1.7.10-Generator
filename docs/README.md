@@ -8,7 +8,7 @@ stable build `2026.3.48716`. The plugin declares support for the complete
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.22.874-beta` |
+| Plugin version | `2026.3-1.0.23.886-beta` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | channel `stable`, version `12` |
 | Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
@@ -28,7 +28,9 @@ The generator is published at `status: dev`. Supported element coverage:
   option;
 - block elements using custom Blockbench-style JSON models (`renderType` 2),
   generated as a client-side `ISimpleBlockRenderingHandler` that loads the
-  exported model geometry and texture map;
+  exported model geometry and texture map, renders state-dependent models and
+  textures from block metadata, and supplies JSON-model inventory/held icons
+  for custom-model blocks and items;
 - tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod, shield) with
   their material statistics, durability, repair items, rarity and creative
   tabs;
@@ -334,6 +336,12 @@ while plain procedures stay callable static methods.
   `BLOCKS` tag entries. `item_show_totemlike_animation` is a valid no-op
   because 1.7.10 has no totem animation, and `entity_iteminoffhand` always
   returns an empty stack because there is no off-hand slot.
+- Generated block classes also expose the metadata-backed property getters
+  used by `MCBlockState` and state-dependent JSON rendering. Blocks with
+  redstone-driven `LIT`/`POWERED` properties update their metadata and emitted
+  light level on placement, neighbor changes and block updates; copper-bulb
+  style toggles flip on a rising signal while redstone-lamp style blocks follow
+  signal level.
 - Known gaps (28 blocks): energy/RF blocks and capabilities (8); recipe
   bookkeeping and run-function helpers (5: `entity_add_recipe`,
   `entity_has_recipe`, `entity_remove_recipe`, `entity_run_function`,
