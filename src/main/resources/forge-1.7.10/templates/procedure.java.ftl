@@ -155,8 +155,9 @@ public class ${name}Procedure {
 
         ${additional_code?replace("@procedureSignatureNoWorld@", methodSignatureNoWorld)?replace("@procedureArgsNoWorld@", methodArgsNoWorld)}
 
-        ${extra_templates_code}
     }
+
+    ${extra_templates_code}
 
     <#if !trigger_code?has_content>
     public static void register() {

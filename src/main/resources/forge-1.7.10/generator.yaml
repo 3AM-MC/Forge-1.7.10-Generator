@@ -14,6 +14,9 @@ mod_assets_root: "@RESROOT/assets/@modid"
 item_textures_dir: "@MODASSETSROOT/textures/items"
 block_textures_dir: "@MODASSETSROOT/textures/blocks"
 effect_textures_dir: "@MODASSETSROOT/textures/mob_effect"
+particle_textures_dir: "@MODASSETSROOT/textures/particle"
+screen_textures_dir: "@MODASSETSROOT/textures/screens"
+other_textures_dir: "@MODASSETSROOT/textures"
 armor_textures_dir: "@MODASSETSROOT/textures/models/armor"
 entity_textures_dir: "@MODASSETSROOT/textures/entities"
 structures_dir: "@MODASSETSROOT/structures"
@@ -50,6 +53,8 @@ base_templates:
   - template: modbase/mcblockstate.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/util/MCBlockState.java"
     condition: "${(types.procedures![])?has_content}"
+  - template: modbase/dooritemblock.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/item/DoorItemBlock.java"
   - template: modbase/variableslist.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/util/@JavaModNameVariables.java"
     condition: hasVariables()

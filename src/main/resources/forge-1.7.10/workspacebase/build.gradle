@@ -127,11 +127,61 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Saves from newer Minecraft versions use NBT that the 1.7.10 client cannot
+// read. Keep those worlds out of the development world list without deleting
+// them, so converted workspaces still start cleanly.
+def hasModernSaveMarker = { File levelDat ->
+    if (!levelDat.isFile()) return false
+    try {
+        return new java.util.zip.GZIPInputStream(new java.io.FileInputStream(levelDat)).withCloseable { input ->
+            byte[] needle = 'DataVersion'.getBytes('US-ASCII')
+            int matched = 0
+            int scanned = 0
+            int value
+            while (scanned < 65536 && (value = input.read()) != -1) {
+                scanned++
+                if ((byte) value == needle[matched]) {
+                    matched++
+                    if (matched == needle.length) return true
+                } else {
+                    matched = ((byte) value == needle[0]) ? 1 : 0
+                }
+            }
+            return false
+        }
+    } catch (Exception ignored) {
+        return false
+    }
+}
+
+def preserveIncompatibleSaves = {
+    def savesDir = file('run/saves')
+    if (!savesDir.isDirectory()) return
+    def incompatible = savesDir.listFiles()?.findAll { save ->
+        save.isDirectory() && hasModernSaveMarker(new File(save, 'level.dat'))
+    } ?: []
+    if (incompatible.isEmpty()) return
+    def quarantine = file('run/saves-incompatible-modern')
+    quarantine.mkdirs()
+    incompatible.each { save ->
+        def destination = new File(quarantine, save.name)
+        int suffix = 2
+        while (destination.exists()) {
+            destination = new File(quarantine, save.name + '-' + suffix)
+            suffix++
+        }
+        if (save.renameTo(destination)) {
+            logger.lifecycle('Preserved incompatible modern save outside the 1.7.10 world list: ' + save.name)
+        }
+    }
+}
+
 // Development clients run alongside the IDE and Gradle daemon, so keep the
 // runtime heap bounded and use G1GC to avoid long pauses from the default
 // Java 8 collector when the heap grows.
 tasks.withType(JavaExec).configureEach {
     if (name == 'runClient' || name == 'runServer') {
+        doFirst { preserveIncompatibleSaves() }
         minHeapSize = '512m'
         maxHeapSize = '2g'
         jvmArgs '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200',

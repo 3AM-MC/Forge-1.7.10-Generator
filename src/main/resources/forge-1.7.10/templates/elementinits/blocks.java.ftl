@@ -21,7 +21,11 @@ public class ${JavaModName}Blocks {
 
     public static void init() {
 <#list types.blocks as block>
+<#if (block.blockBase!"") == "Door">
+        GameRegistry.registerBlock(${block.getModElement().getRegistryNameUpper()}, ${package}.item.DoorItemBlock.class, "${block.getModElement().getRegistryName()}");
+<#else>
         GameRegistry.registerBlock(${block.getModElement().getRegistryNameUpper()}, "${block.getModElement().getRegistryName()}");
+</#if>
 </#list>
 <#list types.blocks as block>
 <#if block.hasInventory>

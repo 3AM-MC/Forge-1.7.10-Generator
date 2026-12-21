@@ -33,6 +33,26 @@
     <#return rt>
 </#function>
 <#assign renderType = renderTypeId(data)>
+<#assign blockBase = (data.blockBase!"")>
+<#--
+  Converted workspaces describe the special vanilla block behaviour through
+  blockBase while renderType is only the generic renderer hint (usually 11 for
+  everything that is not a plain cube). Give these bases private template
+  codes so they do not fall into the slab/model branches below.
+-->
+<#if blockBase == "Door">
+    <#assign renderType = 20>
+<#elseif blockBase == "TrapDoor">
+    <#assign renderType = 21>
+<#elseif blockBase == "Fence">
+    <#assign renderType = 22>
+<#elseif blockBase == "FenceGate">
+    <#assign renderType = 23>
+<#elseif blockBase == "Stairs">
+    <#assign renderType = 24>
+<#elseif blockBase == "Wall">
+    <#assign renderType = 25>
+</#if>
 <#function faceTex tex fallback>
     <#local t = tex>
     <#attempt>
@@ -57,6 +77,22 @@ import java.util.Random;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
+<#if renderType == 20>
+import net.minecraft.block.BlockDoor;
+import net.minecraft.client.renderer.IconFlipped;
+<#elseif renderType == 21>
+import net.minecraft.block.BlockTrapDoor;
+<#elseif renderType == 22>
+import net.minecraft.block.BlockFence;
+<#elseif renderType == 23>
+import net.minecraft.block.BlockFenceGate;
+<#elseif renderType == 24>
+import net.minecraft.block.BlockStairs;
+import net.minecraft.init.Blocks;
+<#elseif renderType == 25>
+import net.minecraft.block.BlockWall;
+import net.minecraft.init.Blocks;
+</#if>
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
@@ -107,7 +143,16 @@ import ${package}.procedures.*;
 </#if>
 </#list>
 
-public class ${name}Block extends Block {
+<#assign baseClassName = "Block">
+<#if renderType == 20><#assign baseClassName = "BlockDoor">
+<#elseif renderType == 21><#assign baseClassName = "BlockTrapDoor">
+<#elseif renderType == 22><#assign baseClassName = "BlockFence">
+<#elseif renderType == 23><#assign baseClassName = "BlockFenceGate">
+<#elseif renderType == 24><#assign baseClassName = "BlockStairs">
+<#elseif renderType == 25><#assign baseClassName = "BlockWall">
+</#if>
+
+public class ${name}Block extends ${baseClassName} {
 
 <#if (data.customProperties![])?size gt 0>
     static {
@@ -166,7 +211,23 @@ public class ${name}Block extends Block {
         <#if !supportedStepSounds?seq_contains(stepSound)>
             <#assign stepSound = "soundTypeStone">
         </#if>
-        super(Material.${generator.map((data.material!"rock"), "materials")});
+        <#assign materialName = ((data.material!"")?has_content)?then(data.material, "rock")>
+        <#assign materialName = generator.map(materialName, "materials")>
+<#if renderType == 20>
+        super(Material.${materialName});
+<#elseif renderType == 21>
+        super(Material.${materialName});
+<#elseif renderType == 22>
+        super("${fallbackTexture}", Material.${materialName});
+<#elseif renderType == 23>
+        super();
+<#elseif renderType == 24>
+        super(Blocks.stone, 0);
+<#elseif renderType == 25>
+        super(Blocks.stone);
+<#else>
+        super(Material.${materialName});
+</#if>
         setBlockName("${modid}.${registryname}");
         <#if data.texture?has_content>
         setBlockTextureName("${data.texture.namespace()}:${data.texture.name()}");
@@ -363,6 +424,87 @@ public class ${name}Block extends Block {
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         return null;
+    }
+</#if>
+
+<#if renderType == 20>
+    @SideOnly(Side.CLIENT)
+    private IIcon[] doorUpperIcons;
+    @SideOnly(Side.CLIENT)
+    private IIcon[] doorLowerIcons;
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister registry) {
+        <#assign upperName = faceTex((data.textureTop)!"", fallbackTexture)>
+        this.doorUpperIcons = new IIcon[2];
+        this.doorLowerIcons = new IIcon[2];
+        this.doorUpperIcons[0] = registry.registerIcon("${upperName}");
+        this.doorLowerIcons[0] = registry.registerIcon("${fallbackTexture}");
+        this.doorUpperIcons[1] = new IconFlipped(this.doorUpperIcons[0], true, false);
+        this.doorLowerIcons[1] = new IconFlipped(this.doorLowerIcons[0], true, false);
+        this.blockIcon = this.doorLowerIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int metadata) {
+        return this.doorLowerIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(IBlockAccess worldIn, int x, int y, int z, int side) {
+        if (side != 1 && side != 0) {
+            int combined = this.func_150012_g(worldIn, x, y, z);
+            int facing = combined & 3;
+            boolean flipped = (combined & 4) != 0;
+            boolean mirror = false;
+            boolean upper = (combined & 8) != 0;
+
+            if (flipped) {
+                if (facing == 0 && side == 2) {
+                    mirror = !mirror;
+                } else if (facing == 1 && side == 5) {
+                    mirror = !mirror;
+                } else if (facing == 2 && side == 3) {
+                    mirror = !mirror;
+                } else if (facing == 3 && side == 4) {
+                    mirror = !mirror;
+                }
+            } else {
+                if (facing == 0 && side == 5) {
+                    mirror = !mirror;
+                } else if (facing == 1 && side == 3) {
+                    mirror = !mirror;
+                } else if (facing == 2 && side == 4) {
+                    mirror = !mirror;
+                } else if (facing == 3 && side == 2) {
+                    mirror = !mirror;
+                }
+
+                if ((combined & 16) != 0) {
+                    mirror = !mirror;
+                }
+            }
+
+            return upper ? this.doorUpperIcons[mirror ? 1 : 0] : this.doorLowerIcons[mirror ? 1 : 0];
+        }
+        return this.doorLowerIcons[0];
+    }
+</#if>
+
+<#if renderType == 23 || renderType == 24 || renderType == 25>
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister registry) {
+        this.blockIcon = registry.registerIcon("${fallbackTexture}");
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int metadata) {
+        return this.blockIcon;
     }
 </#if>
 
