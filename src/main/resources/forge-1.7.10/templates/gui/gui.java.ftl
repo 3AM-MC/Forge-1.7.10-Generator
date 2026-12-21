@@ -46,6 +46,8 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryBasic;
@@ -117,7 +119,7 @@ public class ${name}Gui {
 
 				<#if component.disablePickup?? && (hasProcedure(component.disablePickup) || component.disablePickup.getFixedValue())>
 				@Override public boolean canTakeStack(EntityPlayer player) {
-					return <@procedureOBJToConditionCode component.disablePickup false true/>;
+					return <@procedureOBJToConditionCode component.disablePickup false true {"entity": "player", "itemstack": "this.getStack()", "world": "ContainerMod.this.world", "x": "ContainerMod.this.x", "y": "ContainerMod.this.y", "z": "ContainerMod.this.z"}/>;
 				}
 				</#if>
 
@@ -153,7 +155,7 @@ public class ${name}Gui {
 				<#if component.getClass().getSimpleName() == "InputSlot">
 				<#if component.disablePlacement?? && (hasProcedure(component.disablePlacement) || component.disablePlacement.getFixedValue())>
 				@Override public boolean isItemValid(ItemStack stack) {
-					return !(<@procedureOBJToConditionCode component.disablePlacement/>);
+					return !(<@procedureOBJToConditionCode component.disablePlacement true false {"itemstack": "stack", "entity": "ContainerMod.this.entity", "world": "ContainerMod.this.world", "x": "ContainerMod.this.x", "y": "ContainerMod.this.y", "z": "ContainerMod.this.z"}/>);
 				}
 				<#elseif mcItemIsBean(component.inputLimit) && mcItemRaw(component.inputLimit)?has_content && !mcItemRaw(component.inputLimit)?starts_with("TAG:")>
 				@Override public boolean isItemValid(ItemStack stack) {

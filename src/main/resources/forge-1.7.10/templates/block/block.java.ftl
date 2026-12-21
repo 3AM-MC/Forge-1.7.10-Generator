@@ -71,11 +71,12 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-<#if hasProcedure(data.onRightClicked) || ((data.customProperties![])?size gt 0)>
+<#assign hasLuminanceProcedure = hasProcedure(data.luminance)>
+<#if hasProcedure(data.onRightClicked) || ((data.customProperties![])?size gt 0) || hasLuminanceProcedure>
 import net.minecraftforge.common.util.ForgeDirection;
 import ${package}.util.MCBlockState;
 </#if>
-<#if hasProcedure(data.onRightClicked)>
+<#if hasProcedure(data.onRightClicked) || hasLuminanceProcedure>
 import ${package}.procedures.*;
 </#if>
 
@@ -93,6 +94,12 @@ import ${package}.procedures.*;
 <#-- Copper bulbs latch their light state on a rising redstone edge, while
      redstone lamps follow the signal level directly. -->
 <#assign isToggleLight = hasRedstoneState && ((registryname?lower_case)?contains("bulb") || ((data.customModelName!"")?lower_case)?contains("bulb"))>
+<#assign fixedLuminance = 0>
+<#if data.luminance?? && !hasLuminanceProcedure>
+    <#assign fixedLuminance = data.luminance.getFixedValue()>
+</#if>
+<#assign hasFixedLuminance = !hasLuminanceProcedure && fixedLuminance != 0>
+<#assign useAutomaticRedstoneLight = hasRedstoneLit && !hasLuminanceProcedure && !hasFixedLuminance>
 <#assign hasStateJson = false>
 <#list (data.states![]) as state>
 <#if (state.renderType!0) == 2>
@@ -178,6 +185,9 @@ public class ${name}Block extends Block {
         </#if>
         <#if (data.lightOpacity!0) != 0>
         setLightOpacity(${data.lightOpacity});
+        </#if>
+        <#if hasFixedLuminance>
+        setLightLevel(${(fixedLuminance / 15.0)?c}f);
         </#if>
 <#if renderType == 11>
         setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
@@ -296,6 +306,9 @@ public class ${name}Block extends Block {
         if (world.isRemote) {
             return;
         }
+        <#if hasRedstoneState>
+        updateRedstoneState(world, x, y, z);
+        </#if>
         int metadata = world.getBlockMetadata(x, y, z);
         if (metadata != 0 && metadata != 8) {
             return;
@@ -483,6 +496,7 @@ public class ${name}Block extends Block {
         </#if>
         if (next != meta) {
             worldIn.setBlockMetadataWithNotify(x, y, z, next, 3);
+            worldIn.func_147451_t(x, y, z);
         }
     }
 
@@ -494,6 +508,7 @@ public class ${name}Block extends Block {
         }
     }
 
+    <#if hasRedstoneState && renderType != 11>
     @Override
     public void onNeighborBlockChange(World worldIn, int x, int y, int z, Block neighbor) {
         super.onNeighborBlockChange(worldIn, x, y, z, neighbor);
@@ -501,14 +516,24 @@ public class ${name}Block extends Block {
             updateRedstoneState(worldIn, x, y, z);
         }
     }
+    </#if>
 
-    <#if hasRedstoneLit>
+    <#if useAutomaticRedstoneLight>
     @Override
     public int getLightValue(IBlockAccess worldIn, int x, int y, int z) {
         MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
         return MCBlockState.getBooleanProperty(blockstate, "LIT") ? 15 : 0;
     }
     </#if>
+    </#if>
+
+    <#if hasLuminanceProcedure>
+    @Override
+    public int getLightValue(IBlockAccess worldIn, int x, int y, int z) {
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
+        int _light = (int) (<@procedureToRetvalCode name=data.luminance.getName() dependencies=data.luminance.getDependencies(generator.getWorkspace()) customVals={"blockstate": "blockstate", "world": "((worldIn instanceof World) ? (World) worldIn : null)", "x": "x", "y": "y", "z": "z"} />);
+        return _light < 0 ? 0 : (_light > 15 ? 15 : _light);
+    }
     </#if>
 }
 <#-- @formatter:on -->

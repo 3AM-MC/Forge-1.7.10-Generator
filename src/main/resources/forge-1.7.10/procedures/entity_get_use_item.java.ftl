@@ -1,1 +1,1 @@
-/*@ItemStack*/(${input$entity} instanceof EntityLivingBase ? ((EntityLivingBase) ${input$entity}).getItemInUse() : null)
+/*@ItemStack*/(${input$entity} instanceof EntityPlayer ? ((EntityPlayer) ${input$entity}).getItemInUse() : (${input$entity} instanceof EntityLivingBase ? ((EntityLivingBase) ${input$entity}).getHeldItem() : null))

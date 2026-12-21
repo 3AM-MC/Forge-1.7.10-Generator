@@ -44,48 +44,48 @@
     <@procedureToRetvalCode name=name dependencies=dependencies customVals=customVals/>;
 </#macro>
 
-<#macro procedureOBJToCode object="">
+<#macro procedureOBJToCode object="" customVals={}>
     <#if hasProcedure(object)>
-        <@procedureToCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />
+        <@procedureToCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />
     </#if>
 </#macro>
 
-<#macro procedureOBJToConditionCode object="" defaultValue=true invertCondition=false>
+<#macro procedureOBJToConditionCode object="" defaultValue=true invertCondition=false customVals={}>
     <#if hasProcedure(object)>
-        <#if invertCondition>!</#if>(<@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />)
+        <#if invertCondition>!</#if>(<@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />)
     <#else>
         ${defaultValue?c}
     </#if>
 </#macro>
 
-<#macro procedureOBJToNumberCode object="">
+<#macro procedureOBJToNumberCode object="" customVals={}>
     <#if hasProcedure(object)>
-        (<@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />)
+        (<@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />)
     <#else>
         0
     </#if>
 </#macro>
 
-<#macro procedureOBJToStringCode object="">
+<#macro procedureOBJToStringCode object="" customVals={}>
     <#if hasProcedure(object)>
-        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />
+        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />
     <#else>
         ""
     </#if>
 </#macro>
 
-<#macro procedureOBJToItemstackCode object="" addMarker=true>
+<#macro procedureOBJToItemstackCode object="" addMarker=true customVals={}>
     <#if addMarker>/*@ItemStack*/</#if>
     <#if hasProcedure(object)>
-        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />
+        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />
     <#else>
         null
     </#if>
 </#macro>
 
-<#macro procedureOBJToInteractionResultCode object="">
+<#macro procedureOBJToInteractionResultCode object="" customVals={}>
     <#if hasProcedure(object)>
-        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) />
+        <@procedureToRetvalCode name=object.getName() dependencies=object.getDependencies(generator.getWorkspace()) customVals=customVals />
     <#else>
         null
     </#if>

@@ -98,6 +98,15 @@ import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import ${package}.init.*;
+<#assign hasConfiguration = false>
+<#list generator.getWorkspace().getModElements() as modElement>
+    <#if modElement.getType().getReadableName() == "Configuration">
+        <#assign hasConfiguration = true>
+    </#if>
+</#list>
+<#if hasConfiguration>
+import ${package}.configuration.*;
+</#if>
 import ${package}.util.MCBlockState;
 import static net.minecraftforge.common.util.ForgeDirection.*;
 

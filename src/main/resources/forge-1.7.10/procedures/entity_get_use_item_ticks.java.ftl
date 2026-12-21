@@ -1,1 +1,1 @@
-/*@int*/(${input$entity} instanceof EntityLivingBase && ((EntityLivingBase) ${input$entity}).isUsingItem() && ((EntityLivingBase) ${input$entity}).getItemInUse() != null ? ((EntityLivingBase) ${input$entity}).getItemInUse().getMaxItemUseDuration() - ((EntityLivingBase) ${input$entity}).getItemInUseCount() : 0)
+/*@int*/(${input$entity} instanceof EntityPlayer && ((EntityPlayer) ${input$entity}).isUsingItem() && ((EntityPlayer) ${input$entity}).getItemInUse() != null ? ((EntityPlayer) ${input$entity}).getItemInUseDuration() : 0)
