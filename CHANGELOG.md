@@ -1,5 +1,71 @@
 # Changelog
 
+## 2026.3-1.0.34.967-beta
+### Changes
+- Block redstone behavior now relies on explicit on/off procedures and declared block state properties; implicit automation and power-state guessing from property names have been removed.
+- World-generation features use only declared host blocks; guessing host rocks from tag text has been removed.
+- Selected item textures are kept exactly as chosen. When the target Minecraft version lacks a sprite, the normal missing-texture indicator is shown instead of substituting a different item texture.
+- Block-state helpers only access declared properties; implicit name and alias inference has been removed from block states and custom item model rendering.
+
+### Fixes
+Fixed 56 bug(s).
+- Armor using plant repair materials failed to compile.
+- Armor repair materials did not accept custom armor pieces or fluid buckets.
+- Items assigned to several creative tabs appeared only in the first selected tab.
+- Tools using plant repair materials failed to compile.
+- Tool repair materials did not accept custom armor pieces or fluid buckets.
+- Lure on custom fishing rods had no effect.
+- Double plants could drop an item with different metadata from the plant registered in creative tabs.
+- Bone meal used on the lower half of a double plant ignored configured drops and drop amounts.
+- Fluid buckets assigned to several creative tabs appeared only in the first selected tab.
+- Dispenser behavior extensions targeting vanilla items or blocks failed to compile.
+- Middle-click pick-block on double plants returned an item that did not match the creative tab entry.
+- Blocks combining slabs with redstone callbacks failed to compile.
+- Blocks combining slabs with rotation placement failed to compile.
+- Redstone procedures on blocks without a powered state could fire repeatedly while powered or never fire when power turned off.
+- Biomes configured to spawn ocelots failed to compile.
+- Birch tree generation could use the wrong leaf type and tree generator.
+- Standard icon_* item textures were looked up in the wrong folder, leaving custom model faces blank.
+- Legacy pixel-coordinate model UVs were misaligned on affected faces.
+- GUI checkboxes could display an initial state that differed from the server state.
+- Sliders with a configured step stored unquantized values.
+- GUI backgrounds could be rendered twice.
+- GUI network handlers accepted unchecked container, position and range values from clients.
+- Mobs with fractional armor bonus values failed to compile.
+- Mob hurt procedures were called without the damage amount.
+- Mob hurt procedures could not cancel damage through their logic return value.
+- Mob kill procedures were called without the damage source.
+- Mob fall procedures were called without the damage source.
+- Mob right-click procedures were called without the held item.
+- Mob right-click procedures ignored their configured action result.
+- Mob spawn-condition procedures referenced unavailable position and world values.
+- Creature spawn light checks depended on daylight and rejected valid spawns.
+- Projectile block-hit procedures were called without the immediate source entity.
+- Projectile custom damage, knockback and sticking state were lost after reload.
+- Triangular and biased feature height distributions were generated as uniform distributions instead of preserving their configured shape.
+- Mobs equipped with or dropping vanilla items failed to compile.
+- Default direction conversion for doors and trapdoors read the wrong facing and corrupted state bits when writing direction.
+- Block-state integer properties accepted values above their declared maximum.
+- Armor models imported from Blockbench with a mirror call between texOffs and addBox could be empty.
+- Achievements using a block icon failed to compile.
+- Entity attribute restrictions failed to compile for vanilla and custom entity types.
+- Custom particles could appear unlit or incorrectly bright.
+- Custom boats that crashed or fell apart dropped vanilla planks and sticks instead of the custom boat item.
+- Custom potion items filled creative tabs with unrelated vanilla potion variants.
+- Incompatibility lists for enchantments ignored vanilla entries, allowing conflicting enchantments together.
+- Non-player entities entering custom portals bypassed the custom teleporter.
+- Dimension spawn searches ignored allowed biomes and could return disallowed candidates.
+- Dimensions configured to allow respawning still rejected respawn location checks.
+- End-style dimensions used an approximate fog color instead of the 1.7.10 value.
+- Custom dimension travel could place entities on the Nether roof, inside terrain or above the void.
+- Nested vanilla and Forge ore dictionary tags were silently discarded.
+- Ore dictionary lookups missed common 1.7.10 tag aliases for planks, logs, saplings, leaves, slabs, ores, ingots, gems and dusts.
+- Tasks scheduled in the END server phase expired one tick late.
+- Furnace fuels configured with vanilla items or blocks failed to compile.
+- Double slabs in generated structures were placed as single slabs.
+- Structures placed with flags 2 left stale block states because neighbors were not notified.
+- Additional procedure code for template extensions was generated inside the execute method, so helper members failed to compile.
+
 ## 2026.3-1.0.31.929-beta
 ### Fixes
 Fixed 2 bug(s).
