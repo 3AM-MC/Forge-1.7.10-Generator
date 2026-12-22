@@ -36,6 +36,7 @@ import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
 public class ${name}Entity extends EntityThrowable {
@@ -43,6 +44,28 @@ public class ${name}Entity extends EntityThrowable {
     private float damage = ${data.damage?c}F;
     private int knockback = ${data.knockback?c};
     private boolean stuck = false;
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound tagCompound) {
+        super.writeEntityToNBT(tagCompound);
+        tagCompound.setFloat("ForgeGenProjectileDamage", this.damage);
+        tagCompound.setInteger("ForgeGenProjectileKnockback", this.knockback);
+        tagCompound.setBoolean("ForgeGenProjectileStuck", this.stuck);
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tagCompound) {
+        super.readEntityFromNBT(tagCompound);
+        if (tagCompound.hasKey("ForgeGenProjectileDamage")) {
+            this.damage = tagCompound.getFloat("ForgeGenProjectileDamage");
+        }
+        if (tagCompound.hasKey("ForgeGenProjectileKnockback")) {
+            this.knockback = tagCompound.getInteger("ForgeGenProjectileKnockback");
+        }
+        if (tagCompound.hasKey("ForgeGenProjectileStuck")) {
+            this.stuck = tagCompound.getBoolean("ForgeGenProjectileStuck");
+        }
+    }
 
     public ${name}Entity(World world) {
         super(world);
@@ -139,6 +162,7 @@ public class ${name}Entity extends EntityThrowable {
                 "y": "movingObjectPosition.blockY",
                 "z": "movingObjectPosition.blockZ",
                 "entity": "this.getThrower()",
+                "immediatesourceentity": "this",
                 "world": "this.worldObj"
             }/>
             </#if>

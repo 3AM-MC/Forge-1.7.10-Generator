@@ -126,9 +126,10 @@
             <#assign raw = rawSound?string>
         </#if>
     </#if>
-    <#if !raw?has_content || raw == "No step sound">
-        <#assign raw = "PLANT">
+    <#if !raw?trim?has_content || raw?trim == "No step sound">
+        <#assign raw = "plant">
     </#if>
+    <#assign raw = raw?trim?upper_case>
     <#assign mapped = generator.map(raw, "stepsounds")>
     <#--
       Forge 1.7.10 has no slime step sound (it was added in a later Minecraft

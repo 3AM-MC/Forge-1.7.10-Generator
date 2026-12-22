@@ -120,8 +120,32 @@ public class ${name}BiomeProvider extends WorldChunkManager {
 
     @Override
     public ChunkPosition findBiomePosition(int x, int z, int range, List biomes, Random random) {
-        return new ChunkPosition(x - range + random.nextInt(range * 2 + 1), 0,
-                z - range + random.nextInt(range * 2 + 1));
+        if (biomes == null) {
+            return null;
+        }
+        // Sample on the same 4-block grid as the vanilla WorldChunkManager and
+        // keep only positions whose biome is in the allowed list. The first
+        // match is kept until nextInt(count + 1) picks a later one, which is
+        // the reservoir sampling that gives every match equal probability.
+        int minChunkX = (x - range) >> 2;
+        int minChunkZ = (z - range) >> 2;
+        int maxChunkX = (x + range) >> 2;
+        int maxChunkZ = (z + range) >> 2;
+        ChunkPosition position = null;
+        int matches = 0;
+        for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+            for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+                int candidateX = chunkX << 2;
+                int candidateZ = chunkZ << 2;
+                if (biomes.contains(this.biomeAt(candidateX, candidateZ))) {
+                    if (position == null || random.nextInt(matches + 1) == 0) {
+                        position = new ChunkPosition(candidateX, 0, candidateZ);
+                    }
+                    ++matches;
+                }
+            }
+        }
+        return position;
     }
 
     @Override

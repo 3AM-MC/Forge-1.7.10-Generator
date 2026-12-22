@@ -156,6 +156,7 @@ import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
@@ -247,7 +248,7 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
     <#if data.armorBaseValue != 0>
     @Override
     public int getTotalArmorValue() {
-        return ${data.armorBaseValue?c} + super.getTotalArmorValue();
+        return (int) Math.round(${data.armorBaseValue?c} + super.getTotalArmorValue());
     }
     </#if>
 
@@ -307,7 +308,23 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
     <#if hasProcedure(data.whenMobIsHurt)>
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
+        <#if hasReturnValueOf(data.whenMobIsHurt, "logic")>
+        if (!(<@procedureOBJToConditionCode object=data.whenMobIsHurt customVals={
+            "x": "this.posX",
+            "y": "this.posY",
+            "z": "this.posZ",
+            "entity": "this",
+            "sourceentity": "source.getEntity()",
+            "immediatesourceentity": "source.getSourceOfDamage()",
+            "world": "this.worldObj",
+            "damagesource": "source",
+            "amount": "amount"
+        }/>)) {
+            return false;
+        }
+        </#if>
         if (super.attackEntityFrom(source, amount)) {
+            <#if !hasReturnValueOf(data.whenMobIsHurt, "logic")>
             <@procedureCode data.whenMobIsHurt, {
                 "x": "this.posX",
                 "y": "this.posY",
@@ -316,8 +333,10 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
                 "sourceentity": "source.getEntity()",
                 "immediatesourceentity": "source.getSourceOfDamage()",
                 "world": "this.worldObj",
-                "damagesource": "source"
+                "damagesource": "source",
+                "amount": "amount"
             }/>
+            </#if>
             return true;
         }
         return false;
@@ -352,7 +371,8 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
             "entity": "entity",
             "sourceentity": "this",
             "immediatesourceentity": "this",
-            "world": "this.worldObj"
+            "world": "this.worldObj",
+            "damagesource": "DamageSource.causeMobDamage(this)"
         }/>
     }
     </#if>
@@ -366,7 +386,8 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
             "y": "this.posY",
             "z": "this.posZ",
             "entity": "this",
-            "world": "this.worldObj"
+            "world": "this.worldObj",
+            "damagesource": "DamageSource.fall"
         }/>
     }
     </#if>
@@ -481,6 +502,25 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
         }
         </#if>
         <#if hasProcedure(data.onRightClickedOn)>
+        <#if hasReturnValueOf(data.onRightClickedOn, "actionresulttype")>
+        Object _interactionResult = <@procedureOBJToInteractionResultCode object=data.onRightClickedOn customVals={
+            "x": "this.posX",
+            "y": "this.posY",
+            "z": "this.posZ",
+            "entity": "this",
+            "sourceentity": "player",
+            "immediatesourceentity": "player",
+            "world": "this.worldObj",
+            "itemstack": "player.getHeldItem()"
+        }/>;
+        if ("SUCCESS".equals(_interactionResult) || "CONSUME".equals(_interactionResult)) {
+            return true;
+        }
+        if ("FAIL".equals(_interactionResult)) {
+            return false;
+        }
+        return super.interact(player);
+        <#else>
         <@procedureCode data.onRightClickedOn, {
             "x": "this.posX",
             "y": "this.posY",
@@ -488,9 +528,11 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
             "entity": "this",
             "sourceentity": "player",
             "immediatesourceentity": "player",
-            "world": "this.worldObj"
+            "world": "this.worldObj",
+            "itemstack": "player.getHeldItem()"
         }/>
         return true;
+        </#if>
         <#else>
         return super.interact(player);
         </#if>
@@ -520,19 +562,24 @@ public class ${name}Entity extends ${extendsClass}<#if data.ranged> implements n
 
     @Override
     public boolean getCanSpawnHere() {
+        int spawnX = MathHelper.floor_double(this.posX);
+        int spawnY = MathHelper.floor_double(this.posY);
+        int spawnZ = MathHelper.floor_double(this.posZ);
         <#if hasProcedure(data.spawningCondition)>
-        if (!(<@procedureOBJToConditionCode data.spawningCondition/>)) {
+        if (!(<@procedureOBJToConditionCode object=data.spawningCondition customVals={
+            "x": "spawnX",
+            "y": "spawnY",
+            "z": "spawnZ",
+            "world": "this.worldObj"
+        }/>)) {
             return false;
         }
         </#if>
         <#if spawnType == "waterCreature" || spawnType == "waterAmbient" || spawnType == "undergroundWaterCreature">
         return this.isInWater() && super.getCanSpawnHere();
         <#elseif spawnType == "creature">
-        int spawnX = MathHelper.floor_double(this.posX);
-        int spawnY = MathHelper.floor_double(this.posY);
-        int spawnZ = MathHelper.floor_double(this.posZ);
         return this.worldObj.getBlock(spawnX, spawnY - 1, spawnZ) == Blocks.grass
-                && this.worldObj.getBlockLightValue(spawnX, spawnY, spawnZ) > 8
+                && this.worldObj.getFullBlockLightValue(spawnX, spawnY, spawnZ) > 8
                 && super.getCanSpawnHere();
         <#elseif spawnType == "monster" && isMobClass>
         return this.worldObj.difficultySetting != net.minecraft.world.EnumDifficulty.PEACEFUL

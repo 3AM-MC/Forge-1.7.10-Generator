@@ -119,26 +119,16 @@ import ${package}.procedures.*;
 <#assign opensGui = (data.openGUIOnRightClick!false) && (data.guiBoundTo!"")?has_content>
 <#assign hasComparator = hasInventory && (data.inventoryComparatorPower!false)>
 <#assign dropsInventory = hasInventory && (data.inventoryDropWhenDestroyed!false)>
-<#assign hasRedstoneLit = false>
-<#assign hasRedstonePowered = false>
-<#list (data.customProperties![]) as pv>
-    <#if pv.property().name == "LIT"><#assign hasRedstoneLit = true></#if>
-    <#if pv.property().name == "POWERED"><#assign hasRedstonePowered = true></#if>
-</#list>
-<#assign hasRedstoneState = hasRedstoneLit || hasRedstonePowered>
 <#assign hasRedstoneOnHandler = hasProcedure(data.onRedstoneOn)>
 <#assign hasRedstoneOffHandler = hasProcedure(data.onRedstoneOff)>
-<#assign hasExplicitRedstoneHandler = hasRedstoneOnHandler || hasRedstoneOffHandler>
-<#assign hasRedstoneHandlers = hasRedstoneState || hasExplicitRedstoneHandler>
-<#-- A block declaring both LIT and POWERED latches its light on a rising edge;
-     a block with only LIT follows the signal. Explicit procedures own LIT. -->
-<#assign isToggleLight = hasRedstoneLit && hasRedstonePowered>
+<#-- Redstone behavior is generated only for explicit element procedures. Custom
+     properties are plain data and never trigger implicit redstone behavior. -->
+<#assign hasRedstoneHandlers = hasRedstoneOnHandler || hasRedstoneOffHandler>
 <#assign fixedLuminance = 0>
 <#if data.luminance?? && !hasLuminanceProcedure>
     <#assign fixedLuminance = data.luminance.getFixedValue()>
 </#if>
 <#assign hasFixedLuminance = !hasLuminanceProcedure && fixedLuminance != 0>
-<#assign useAutomaticRedstoneLight = hasRedstoneLit && !hasLuminanceProcedure && !hasFixedLuminance>
 <#assign hasStateJson = false>
 <#list (data.states![]) as state>
 <#if (state.renderType!0) == 2>
@@ -157,7 +147,9 @@ import ${package}.procedures.*;
 <#assign rotationProperty = "">
 <#assign rotationValues = []>
 <#assign rotationMode = data.rotationMode!0>
-<#if baseClassName == "Block">
+<#-- Slabs keep metadata 0/1/8 for their placement half, so the generic rotation
+     placement callback must not be generated for them. -->
+<#if baseClassName == "Block" && !(renderType == 11 && blockBase == "Slab")>
     <#if rotationMode == 1 || rotationMode == 3>
         <#assign rotationProperty = "facing">
         <#assign rotationValues = ["north", "east", "south", "west"]>
@@ -224,7 +216,15 @@ public class ${name}Block extends ${baseClassName} {
 </#if>
 
     public ${name}Block() {
-        <#assign stepSound = generator.map((data.soundOnStep!"stone"), "stepsounds")>
+        <#assign rawStepSound = data.soundOnStep!"stone">
+        <#if rawStepSound?is_hash>
+            <#assign rawStepSound = (rawStepSound.getUnmappedValue())!"stone">
+        </#if>
+        <#assign rawStepSound = (rawStepSound?string)?trim?upper_case>
+        <#if !rawStepSound?has_content>
+            <#assign rawStepSound = "STONE">
+        </#if>
+        <#assign stepSound = generator.map(rawStepSound, "stepsounds")>
         <#assign supportedStepSounds = ["soundTypeGravel", "soundTypeWood", "soundTypeGrass", "soundTypeStone",
             "soundTypeMetal", "soundTypeGlass", "soundTypeCloth", "soundTypeSand", "soundTypeSnow",
             "soundTypeLadder", "soundTypeAnvil", "soundTypePiston"]>
@@ -406,6 +406,7 @@ public class ${name}Block extends ${baseClassName} {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        super.onNeighborBlockChange(world, x, y, z, neighbor);
         if (world.isRemote) {
             return;
         }
@@ -694,63 +695,32 @@ updateRedstoneState(world, x, y, z);
 
     <#if hasRedstoneHandlers>
     /**
-     * Keeps LIT / POWERED properties in sync with the redstone signal and
-     * dispatches the element's onRedstoneOn / onRedstoneOff procedures.
-     * Blocks declaring both LIT and POWERED latch their light on a rising
-     * edge. Blocks with only LIT follow the signal level. If the element
-     * defines a redstone procedure, that procedure owns the LIT property.
+     * Dispatches the element's explicit onRedstoneOn / onRedstoneOff procedures
+     * for the current redstone signal level. No block state property is read or
+     * written implicitly.
      */
     private void updateRedstoneState(World worldIn, int x, int y, int z) {
         World world = worldIn;
-        int meta = worldIn.getBlockMetadata(x, y, z);
         boolean powered = worldIn.isBlockIndirectlyGettingPowered(x, y, z);
-        MCBlockState blockstate = new MCBlockState(this, meta);
-        <#if hasRedstonePowered>
-        boolean wasPowered = MCBlockState.getBooleanProperty(blockstate, "POWERED");
-        <#elseif hasRedstoneLit>
-        boolean wasPowered = MCBlockState.getBooleanProperty(blockstate, "LIT");
-        <#else>
-        boolean wasPowered = powered;
-        </#if>
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
         <#if hasRedstoneOnHandler>
-        if (powered && (!wasPowered<#if !hasRedstoneState> || true</#if>)) {
+        if (powered) {
             <@procedureOBJToCode data.onRedstoneOn/>
-            meta = worldIn.getBlockMetadata(x, y, z);
         }
         </#if>
         <#if hasRedstoneOffHandler>
-        if (!powered && wasPowered) {
-            blockstate = new MCBlockState(this, meta);
+        if (!powered) {
+            blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
             <@procedureOBJToCode data.onRedstoneOff/>
-            meta = worldIn.getBlockMetadata(x, y, z);
         }
         </#if>
-        int next = meta;
-        <#if hasRedstonePowered>
-        next = MCBlockState.setProperty(this, next, "POWERED", Boolean.valueOf(powered));
-        </#if>
-        <#if hasRedstoneLit && !hasExplicitRedstoneHandler>
-        <#if isToggleLight>
-        boolean lit = MCBlockState.getBooleanProperty(blockstate, "LIT");
-        if (powered && !wasPowered) {
-            lit = !lit;
-        }
-        next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(lit));
-        <#else>
-        next = MCBlockState.setProperty(this, next, "LIT", Boolean.valueOf(powered));
-        </#if>
-        </#if>
-        if (next != meta) {
-            worldIn.setBlockMetadataWithNotify(x, y, z, next, 3);
-            worldIn.func_147451_t(x, y, z);
-        }
     }
 
     <#if hasProcedure(data.onBlockAdded)>
     @Override
     public void onBlockAdded(World worldIn, int x, int y, int z) {
         super.onBlockAdded(worldIn, x, y, z);
-        <#if hasRedstoneState>
+        <#if hasRedstoneHandlers>
         if (!worldIn.isRemote) {
             updateRedstoneState(worldIn, x, y, z);
         }
@@ -762,7 +732,7 @@ updateRedstoneState(world, x, y, z);
         MCBlockState.clearPlacementFacing();
         </#if>
     }
-    <#elseif hasRedstoneState>
+    <#elseif hasRedstoneHandlers>
     @Override
     public void onBlockAdded(World worldIn, int x, int y, int z) {
         super.onBlockAdded(worldIn, x, y, z);
@@ -775,21 +745,14 @@ updateRedstoneState(world, x, y, z);
     }
     </#if>
 
-<#if hasRedstoneHandlers>
+<#-- Slabs already override onNeighborBlockChange above and invoke the helper there. -->
+<#if hasRedstoneHandlers && !(renderType == 11 && blockBase == "Slab")>
     @Override
     public void onNeighborBlockChange(World worldIn, int x, int y, int z, Block neighbor) {
         super.onNeighborBlockChange(worldIn, x, y, z, neighbor);
         if (!worldIn.isRemote) {
             updateRedstoneState(worldIn, x, y, z);
         }
-    }
-    </#if>
-
-    <#if useAutomaticRedstoneLight>
-    @Override
-    public int getLightValue(IBlockAccess worldIn, int x, int y, int z) {
-        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
-        return MCBlockState.getBooleanProperty(blockstate, "LIT") ? 15 : 0;
     }
     </#if>
     </#if>

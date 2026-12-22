@@ -16,6 +16,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
@@ -36,6 +37,15 @@ public class ${name}PotionItem extends ItemPotion {
 		setTextureName("${modid}:${registryname}");
 		setCreativeTab(CreativeTabs.tabBrewing);
 		setMaxStackSize(1);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	@SuppressWarnings("unchecked")
+	public void getSubItems(Item item, CreativeTabs tab, List subItems) {
+		if (tab == getCreativeTab()) {
+			subItems.add(new ItemStack(item, 1, 0));
+		}
 	}
 
 	private static int idOf(Potion potion) {

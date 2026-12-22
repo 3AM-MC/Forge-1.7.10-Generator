@@ -25,9 +25,21 @@
      callback in 1.7.10 and are excluded.
    - hasFixedTime uses the vanilla celestial angle formula evaluated at
      fixedTimeValue (0..24000 ticks) instead of the raw value.
+   - canRespawnHere is refused for Void generators: their chunks contain only
+     air, so there is no column that could carry a spawn or respawn.
+   - canCoordinateBeSpawn only accepts columns with a solid support block and
+     two passable blocks above it. Surface generators check the block above the
+     highest solid or liquid block; a nether style generator scans downwards
+     from below the bedrock roof. getSpawnPoint() reports the matching safe
+     height for the chosen spawn column, so a respawning player is not placed
+     at the raw world info height (which would be inside a nether roof).
 -->
+<#assign genType = data.worldGenType!"Normal world gen">
 package ${package}.world.dimension;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.chunk.Chunk;
@@ -54,7 +66,13 @@ public class ${name}WorldProvider extends WorldProvider {
 
     @Override
     public boolean canRespawnHere() {
+        <#if genType == "Void gen">
+        // A void generator provides no terrain to stand or respawn on; refuse
+        // the option instead of reporting an unusable respawn column.
+        return false;
+        <#else>
         return ${(data.canRespawnHere!false)?c};
+        </#if>
     }
 
     @Override
@@ -69,7 +87,83 @@ public class ${name}WorldProvider extends WorldProvider {
 
     @Override
     public boolean canCoordinateBeSpawn(int x, int z) {
-        return false;
+        return this.canRespawnHere() && this.findSafeSpawnY(x, z) > 0;
+    }
+
+    @Override
+    public ChunkCoordinates getSpawnPoint() {
+        ChunkCoordinates spawn = super.getSpawnPoint();
+        if (this.canRespawnHere()) {
+            int safeY = this.findSafeSpawnY(spawn.posX, spawn.posZ);
+            if (safeY > 0) {
+                spawn.posY = safeY;
+            }
+        }
+        return spawn;
+    }
+
+    @Override
+    public ChunkCoordinates getRandomizedSpawnPoint() {
+        if (this.canRespawnHere()) {
+            // Do not fuzz the verified spawn column or reset its height to the
+            // top block; the stored spawn column is already a safe candidate.
+            return this.getSpawnPoint();
+        }
+        return super.getRandomizedSpawnPoint();
+    }
+
+    <#if genType == "Nether like gen">
+    /**
+     * Highest foot position below the bedrock roof that has a solid support
+     * block and two passable blocks above it, or -1 when none exists.
+     */
+    private int findSafeSpawnY(int x, int z) {
+        for (int y = 125; y >= 1; y--) {
+            if (this.isSafeSpawnSpot(x, y, z)) {
+                return y;
+            }
+        }
+        return -1;
+    }
+    <#elseif genType == "Void gen">
+    private int findSafeSpawnY(int x, int z) {
+        // Void chunks contain only air, so no column can hold a spawn.
+        return -1;
+    }
+    <#else>
+    /**
+     * Surface generators: the block above the highest non-leaf solid or liquid
+     * block is the only possible foot position of a column.
+     */
+    private int findSafeSpawnY(int x, int z) {
+        int top = this.worldObj.getTopSolidOrLiquidBlock(x, z);
+        if (top >= 1 && top <= 254 && this.isSafeSpawnSpot(x, top, z)) {
+            return top;
+        }
+        return -1;
+    }
+    </#if>
+
+    private boolean isSpawnPassable(int x, int y, int z) {
+        Block block = this.worldObj.getBlock(x, y, z);
+        Material material = block.getMaterial();
+        if (material == null || material.blocksMovement() || material.isLiquid()) {
+            return false;
+        }
+        return material != Material.fire && material != Material.portal;
+    }
+
+    private boolean isSpawnSupport(int x, int y, int z) {
+        Block block = this.worldObj.getBlock(x, y, z);
+        Material material = block.getMaterial();
+        return material != null && material.blocksMovement() && !material.isLiquid();
+    }
+
+    private boolean isSafeSpawnSpot(int x, int y, int z) {
+        return y >= 1 && y <= 254
+                && this.isSpawnPassable(x, y, z)
+                && this.isSpawnPassable(x, y + 1, z)
+                && this.isSpawnSupport(x, y - 1, z);
     }
 
     <#if (data.coordinateScale!1) != 1>
@@ -136,7 +230,9 @@ public class ${name}WorldProvider extends WorldProvider {
         <#elseif data.defaultEffects == "the_nether" || data.worldGenType == "Nether like gen">
         return Vec3.createVectorHelper(0.20000000298023224D, 0.029999999329447746D, 0.029999999329447746D);
         <#elseif data.defaultEffects == "the_end" || data.worldGenType == "End like gen">
-        return Vec3.createVectorHelper(0.10000000149011612D, 0.08000000566244125D, 0.10000000149011612D);
+        // Exact 1.7.10 WorldProviderEnd result: each channel is divided as
+        // float, multiplied by 0.15F in float arithmetic, then widened to double.
+        return Vec3.createVectorHelper(0.0941176563501358D, 0.0752941220998764D, 0.0941176563501358D);
         <#else>
         return super.getFogColor(celestialAngle, partialTicks);
         </#if>

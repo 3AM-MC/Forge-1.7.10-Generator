@@ -335,11 +335,13 @@ while plain procedures stay callable static methods.
   because 1.7.10 has no totem animation, and `entity_iteminoffhand` always
   returns an empty stack because there is no off-hand slot.
 - Generated block classes also expose the metadata-backed property getters
-  used by `MCBlockState` and state-dependent JSON rendering. Blocks with
-  redstone-driven `LIT`/`POWERED` properties update their metadata and emitted
-  light level on placement, neighbor changes and block updates; copper-bulb
-  style toggles flip on a rising signal while redstone-lamp style blocks follow
-  signal level.
+  used by `MCBlockState` and state-dependent JSON rendering. Only properties
+  declared by the element are read or written; the generator does not infer
+  redstone behavior from property names. Blocks that declare explicit
+  `onRedstoneOn` or `onRedstoneOff` procedures call them from placement,
+  neighbor-change and block-update checks against the actual incoming signal.
+  Updating `LIT`, `POWERED`, metadata or emitted light for a redstone circuit
+  is left to those procedures.
 - Known gaps (28 blocks): energy/RF blocks and capabilities (8); recipe
   bookkeeping and run-function helpers (5: `entity_add_recipe`,
   `entity_has_recipe`, `entity_remove_recipe`, `entity_run_function`,

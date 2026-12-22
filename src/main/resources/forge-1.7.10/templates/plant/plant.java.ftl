@@ -155,6 +155,38 @@ public class ${name}Block extends <#if isDouble>BlockDoublePlant<#elseif isSapli
         worldIn.setBlock(x, y, z, this, PLANT_TYPE, 3);
         worldIn.setBlock(x, y + 1, z, this, UPPER_BIT | PLANT_TYPE, 3);
     }
+
+    /**
+     * The item form only uses metadata 0, so drops from either half report
+     * metadata 0 instead of the internal lower-half plant type.
+     */
+    @Override
+    public int damageDropped(int meta) {
+        return 0;
+    }
+
+    /**
+     * Pick-block reads this damage value. Normalizing it keeps the picked
+     * plant stack consistent with the creative tab entry and default drops.
+     */
+    @Override
+    public int getDamageValue(World worldIn, int x, int y, int z) {
+        return 0;
+    }
+
+    /**
+     * Bone meal on a double plant drops the plant item without removing the
+     * block. Resolve the lower-half metadata first so the drop goes through
+     * this block's getDrops and honours customDrop and dropAmount.
+     */
+    @Override
+    public void func_149853_b(World worldIn, Random random, int x, int y, int z) {
+        int meta = worldIn.getBlockMetadata(x, y, z);
+        if ((meta & UPPER_BIT) != 0) {
+            meta = worldIn.getBlockMetadata(x, y - 1, z);
+        }
+        dropBlockAsItemWithChance(worldIn, x, y, z, meta, 1.0F, 0);
+    }
     </#if>
 
     <#if isSapling>

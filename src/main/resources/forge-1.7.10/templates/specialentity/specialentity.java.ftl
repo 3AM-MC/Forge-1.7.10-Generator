@@ -9,10 +9,10 @@
   element's own item and texture; chest storage is not generated on 1.7.10
   and is reported as a known limitation.
 
-  EntityBoat break handling calls func_145778_a(Items.boat, 1, 0.0F) when the
-  boat is destroyed; overriding it swaps the vanilla boat drop for the
-  element's own item. Crashing the boat on land is handled inside
-  EntityBoat.onUpdate() and still drops vanilla planks and sticks.
+  EntityBoat destruction calls func_145778_a for every vanilla drop: the
+  player-destroyed path passes Items.boat, while the crash and fall paths pass
+  planks and sticks. The override below gives the element's own item once for
+  whichever of those paths destroys this boat.
 
   interactFirst(EntityPlayer) is inherited from EntityBoat and mounts the
   player; onTickUpdate runs every tick and onPlayerCollidesWith runs when a
@@ -28,6 +28,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.world.World;
@@ -35,6 +36,8 @@ import net.minecraft.world.World;
 import cpw.mods.fml.common.registry.GameRegistry;
 
 public class ${name}Entity extends EntityBoat {
+
+    private boolean customBoatDropped;
 
     public ${name}Entity(World world) {
         super(world);
@@ -46,11 +49,19 @@ public class ${name}Entity extends EntityBoat {
 
     @Override
     public EntityItem func_145778_a(Item itemIn, int size, float offset) {
+        Item ownItem = GameRegistry.findItem("${modid}", "${registryname}");
+        if (ownItem == null) {
+            return super.func_145778_a(itemIn, size, offset);
+        }
         if (itemIn == Items.boat) {
-            Item ownItem = GameRegistry.findItem("${modid}", "${registryname}");
-            if (ownItem != null) {
-                return super.func_145778_a(ownItem, size, offset);
+            return super.func_145778_a(ownItem, size, offset);
+        }
+        if (itemIn == Item.getItemFromBlock(Blocks.planks) || itemIn == Items.stick) {
+            if (!customBoatDropped) {
+                customBoatDropped = true;
+                return super.func_145778_a(ownItem, 1, offset);
             }
+            return null;
         }
         return super.func_145778_a(itemIn, size, offset);
     }

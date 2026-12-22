@@ -8,6 +8,11 @@
   which it was queued (0 = the END phase of the current tick when queued while
   a tick is being processed, otherwise the next tick's END phase).
 
+  While the dispatcher is processing the current END phase, newly due work is
+  re-scanned in that same END phase before the dispatcher finishes. A task that
+  keeps scheduling zero-delay work can therefore starve the tick; callers must
+  yield by scheduling positive delays when they need to give other work a turn.
+
   In Forge 1.7.10 TickEvent.ServerTickEvent is fired on
   FMLCommonHandler.instance().bus() (the FML event bus), not on
   MinecraftForge.EVENT_BUS, so the tick listener is registered on the FML bus.
@@ -50,32 +55,41 @@ public final class ${JavaModName}ServerWork {
             if (event.phase != TickEvent.Phase.END) {
                 return;
             }
-            List<Task> due = null;
             synchronized (LOCK) {
                 serverTicks++;
-                if (QUEUE.isEmpty()) {
-                    return;
-                }
-                Iterator<Task> iterator = QUEUE.iterator();
-                while (iterator.hasNext()) {
-                    Task task = iterator.next();
-                    if (task.dueTick <= serverTicks) {
-                        iterator.remove();
-                        if (due == null) {
-                            due = new ArrayList<Task>();
-                        }
-                        due.add(task);
-                    }
-                }
+                duringEndDispatch = true;
             }
-            if (due != null) {
-                for (Task task : due) {
-                    try {
-                        task.action.run();
-                    } catch (Throwable failure) {
-                        System.err.println("[${JavaModName}ServerWork] A scheduled task failed: " + failure);
-                        failure.printStackTrace();
+            try {
+                while (true) {
+                    List<Task> due = null;
+                    synchronized (LOCK) {
+                        Iterator<Task> iterator = QUEUE.iterator();
+                        while (iterator.hasNext()) {
+                            Task task = iterator.next();
+                            if (task.dueTick <= serverTicks) {
+                                iterator.remove();
+                                if (due == null) {
+                                    due = new ArrayList<Task>();
+                                }
+                                due.add(task);
+                            }
+                        }
                     }
+                    if (due == null) {
+                        break;
+                    }
+                    for (Task task : due) {
+                        try {
+                            task.action.run();
+                        } catch (Throwable failure) {
+                            System.err.println("[${JavaModName}ServerWork] A scheduled task failed: " + failure);
+                            failure.printStackTrace();
+                        }
+                    }
+                }
+            } finally {
+                synchronized (LOCK) {
+                    duringEndDispatch = false;
                 }
             }
         }
@@ -98,6 +112,7 @@ public final class ${JavaModName}ServerWork {
     private static final TickListener TICK_LISTENER = new TickListener();
     private static final WorldListener WORLD_LISTENER = new WorldListener();
     private static long serverTicks = 0L;
+    private static boolean duringEndDispatch = false;
     private static boolean registered = false;
 
     private ${JavaModName}ServerWork() {
@@ -139,7 +154,8 @@ public final class ${JavaModName}ServerWork {
         register();
         synchronized (LOCK) {
             long delay = ticks < 0 ? 0L : (long) ticks;
-            QUEUE.addLast(new Task(token, serverTicks + delay + 1L, action));
+            long dueTick = serverTicks + delay + (duringEndDispatch ? 0L : 1L);
+            QUEUE.addLast(new Task(token, dueTick, action));
         }
     }
 

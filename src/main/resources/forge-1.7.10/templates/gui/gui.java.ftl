@@ -33,6 +33,23 @@
 		|| hasProcedure((component.disablePickup)! "") || hasProcedure((component.disablePlacement)! "")
 		|| hasProcedure((component.spriteIndex)! "")>
 </#list>
+<#--
+  A checkbox condition can be shared by the client window and the server
+  container only when it is a logic procedure whose inputs exist on both
+  sides. The container provides the same names as the client window.
+-->
+<#function canEvaluateCheckboxInitial component>
+	<#local condition = component.isCheckedProcedure!"" />
+	<#if !hasProcedure(condition) || !hasReturnValueOf(condition, "logic")>
+		<#return false />
+	</#if>
+	<#list (condition.getDependencies(generator.getWorkspace()))![] as dependency>
+		<#if !["entity", "world", "x", "y", "z"]?seq_contains(dependency.getName())>
+			<#return false />
+		</#if>
+	</#list>
+	<#return true />
+</#function>
 package ${package}.client.gui;
 
 import java.util.Arrays;
@@ -75,6 +92,35 @@ import ${package}.procedures.*;
 </#if>
 
 public class ${name}Gui {
+
+	<#-- Slider values are snapped to the configured step on both sides of the connection. -->
+	private static double quantizeSliderValue(double value, double min, double max, double step) {
+		if (Double.isNaN(value) || value < min)
+			value = min;
+		else if (value > max)
+			value = max;
+		if (!(step > 0.0D) || Double.isInfinite(step) || !(max > min))
+			return value;
+		double snapped = min + Math.round((value - min) / step) * step;
+		if (snapped < min)
+			return min;
+		if (snapped > max)
+			return max;
+		return snapped;
+	}
+
+	<#-- Formats a value with enough decimals for the step and the lower bound. -->
+	private static String formatSliderValue(double value, double min, double step) {
+		if (!Double.isFinite(value))
+			return Double.toString(value);
+		int decimals = 0;
+		if (Double.isFinite(step) && step > 0.0D)
+			decimals = Math.max(decimals, Math.max(0, java.math.BigDecimal.valueOf(step).stripTrailingZeros().scale()));
+		if (Double.isFinite(min))
+			decimals = Math.max(decimals, Math.max(0, java.math.BigDecimal.valueOf(min).stripTrailingZeros().scale()));
+		decimals = Math.min(decimals, 10);
+		return java.math.BigDecimal.valueOf(value).setScale(decimals, java.math.RoundingMode.HALF_UP).toPlainString();
+	}
 
 	public static class ContainerMod extends Container implements Supplier<Map<Integer, Slot>> {
 
@@ -185,10 +231,23 @@ public class ${name}Gui {
 				${JavaModName}GUIs.State.putServer(player, "${component.getName()}", 0, "");
 				</#list>
 				<#list checkboxes as component>
-				${JavaModName}GUIs.State.putServer(player, "${component.getName()}", 1, false);
+				<#if canEvaluateCheckboxInitial(component)>
+				{
+					boolean ${component.getName()}Initial = false;
+					try {
+						Entity entity = player;
+						${component.getName()}Initial = <@procedureOBJToConditionCode component.isCheckedProcedure/>;
+					} catch (RuntimeException | LinkageError exception) {
+						${component.getName()}Initial = false;
+					}
+					${JavaModName}GUIs.State.setServerAndSync(player, "${component.getName()}", 1, Boolean.valueOf(${component.getName()}Initial));
+				}
+				<#else>
+				${JavaModName}GUIs.State.setServerAndSync(player, "${component.getName()}", 1, false);
+				</#if>
 				</#list>
 				<#list sliders as component>
-				${JavaModName}GUIs.State.putServer(player, "${component.getName()}", 2, ${component.value?c});
+				${JavaModName}GUIs.State.putServer(player, "${component.getName()}", 2, ${name}Gui.quantizeSliderValue(${component.value?c}, ${component.min?c}, ${component.max?c}, ${component.step?c}));
 				</#list>
 				<#if hasProcedure(data.onOpen)>
 				if (!world.isRemote) {
@@ -332,6 +391,18 @@ public class ${name}Gui {
 			this.ySize = ${data.height};
 		}
 
+		<#-- FML's updateSlider() still calls the ISlider callback, so the guard suppresses re-entry and the caller sends the value itself. -->
+		private void applySliderValue(GuiSlider slider, double value, double min, double max, double step) {
+			this.applyingState = true;
+			try {
+				slider.setValue(value);
+				slider.updateSlider();
+			} finally {
+				this.applyingState = false;
+			}
+			slider.displayString = slider.dispString + ${name}Gui.formatSliderValue(slider.getValue(), min, step) + slider.suffix;
+		}
+
 		@Override public void initGui() {
 			super.initGui();
 			this.buttonList.clear();
@@ -365,7 +436,19 @@ public class ${name}Gui {
 			</#list>
 
 			<#list checkboxes as component>
-			boolean ${component.getName()}Initial = <#if hasProcedure(component.isCheckedProcedure)><@procedureOBJToConditionCode component.isCheckedProcedure/><#else>false</#if>;
+			Boolean ${component.getName()}State = ${JavaModName}GUIs.State.getClientBoolean("${component.getName()}");
+			boolean ${component.getName()}Initial = false;
+			<#if canEvaluateCheckboxInitial(component)>
+			if (${component.getName()}State == null) {
+				try {
+					${component.getName()}Initial = <@procedureOBJToConditionCode component.isCheckedProcedure/>;
+				} catch (RuntimeException | LinkageError exception) {
+					${component.getName()}Initial = false;
+				}
+			}
+			</#if>
+			if (${component.getName()}State != null)
+				${component.getName()}Initial = ${component.getName()}State.booleanValue();
 			this.${component.getName()} = new GuiCheckBox(${btid}, this.guiLeft + ${component.gx(data.width)},
 					this.guiTop + ${component.gy(data.height)},
 					StatCollector.translateToLocal("gui.${modid}.${registryname}.${component.getName()}"),
@@ -377,22 +460,26 @@ public class ${name}Gui {
 
 			<#assign slid = 0>
 			<#list sliders as component>
+			double ${component.getName()}Initial = ${name}Gui.quantizeSliderValue(${component.value?c}, ${component.min?c}, ${component.max?c}, ${component.step?c});
 			this.${component.getName()} = new GuiSlider(${btid}, this.guiLeft + ${component.gx(data.width)},
 					this.guiTop + ${component.gy(data.height)}, ${component.width}, ${component.height},
 					StatCollector.translateToLocal("gui.${modid}.${registryname}.${component.getName()}_prefix"),
 					StatCollector.translateToLocal("gui.${modid}.${registryname}.${component.getName()}_suffix"),
-					${component.min?c}, ${component.max?c}, ${component.value?c}, ${(component.step < 1)?c}, true, new GuiSlider.ISlider() {
+					${component.min?c}, ${component.max?c}, ${component.getName()}Initial, true, true, new GuiSlider.ISlider() {
 						@Override public void onChangeSliderValue(GuiSlider slider) {
-if (!GuiWindow.this.applyingState) {
-${JavaModName}GUIs.State.putClient("${component.getName()}", Double.valueOf(slider.getValue()));
-${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getValue());
+							if (!GuiWindow.this.applyingState) {
+								double value = ${name}Gui.quantizeSliderValue(slider.getValue(), ${component.min?c}, ${component.max?c}, ${component.step?c});
+								GuiWindow.this.applySliderValue(slider, value, ${component.min?c}, ${component.max?c}, ${component.step?c});
+								${JavaModName}GUIs.State.putClient("${component.getName()}", Double.valueOf(value));
+								${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, value);
 								<#if data.hasSliderEvents()>
-								${name}GuiMessages.sendSlider(${slid}, slider.getValue(), GuiWindow.this.x, GuiWindow.this.y, GuiWindow.this.z);
+								${name}GuiMessages.sendSlider(${slid}, value, GuiWindow.this.x, GuiWindow.this.y, GuiWindow.this.z);
 								</#if>
 							}
 						}
 					});
-			this.${component.getName()}Last = ${component.value?c};
+			this.${component.getName()}Last = ${component.getName()}Initial;
+			this.applySliderValue(this.${component.getName()}, ${component.getName()}Initial, ${component.min?c}, ${component.max?c}, ${component.step?c});
 			this.buttonList.add(this.${component.getName()});
 			<#assign btid += 1>
 			<#assign slid += 1>
@@ -400,7 +487,6 @@ ${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getVal
 		}
 
 		@Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-			this.drawDefaultBackground();
 			super.drawScreen(mouseX, mouseY, partialTicks);
 
 			<#list textFields as component>
@@ -513,12 +599,12 @@ ${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getVal
 
 			<#list sliders as component>
 			Double ${component.getName()}State = ${JavaModName}GUIs.State.getClientDouble("${component.getName()}");
-			if (${component.getName()}State != null && Math.abs(${component.getName()}State.doubleValue() - this.${component.getName()}.getValue()) > 0.0001D) {
-				this.applyingState = true;
-				this.${component.getName()}.setValue(${component.getName()}State.doubleValue());
-				this.${component.getName()}.updateSlider();
-				this.applyingState = false;
-				this.${component.getName()}Last = ${component.getName()}State.doubleValue();
+			if (${component.getName()}State != null) {
+				double ${component.getName()}Target = ${name}Gui.quantizeSliderValue(${component.getName()}State.doubleValue(), ${component.min?c}, ${component.max?c}, ${component.step?c});
+				if (Math.abs(${component.getName()}Target - this.${component.getName()}.getValue()) > 0.0001D) {
+					this.applySliderValue(this.${component.getName()}, ${component.getName()}Target, ${component.min?c}, ${component.max?c}, ${component.step?c});
+					this.${component.getName()}Last = ${component.getName()}Target;
+				}
 			}
 			</#list>
 
@@ -573,7 +659,7 @@ ${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, slider.getVal
 			${JavaModName}GUIs.State.sendToServer("${component.getName()}", 1, this.${component.getName()}.isChecked());
 			</#list>
 			<#list sliders as component>
-			${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, this.${component.getName()}.getValue());
+			${JavaModName}GUIs.State.sendToServer("${component.getName()}", 2, ${name}Gui.quantizeSliderValue(this.${component.getName()}.getValue(), ${component.min?c}, ${component.max?c}, ${component.step?c}));
 			</#list>
 		}
 

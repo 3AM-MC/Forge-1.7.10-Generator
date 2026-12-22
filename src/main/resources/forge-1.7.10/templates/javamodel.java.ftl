@@ -10,16 +10,16 @@
 <#assign partMatch = norm?matches("getChild\\(\"(\\w+)\"\\)")?first>
 <#assign modelClass = classMatch?groups[1]>
 <#assign partName = partMatch?groups[1]>
-<#assign boxRegex = "texOffs\\((\\d+),\\s*(\\d+)\\)\\s*\\.addBox\\((-?[0-9.]+F),\\s*(-?[0-9.]+F),\\s*(-?[0-9.]+F),\\s*([0-9.]+F),\\s*([0-9.]+F),\\s*([0-9.]+F)(?:,\\s*new CubeDeformation\\(([0-9.-]+F)\\))?\\)">
+<#assign boxRegex = "texOffs\\((\\d+),\\s*(\\d+)\\)((?:\\s*\\.mirror\\([^)]*\\))*)\\s*\\.addBox\\((-?[0-9.]+F),\\s*(-?[0-9.]+F),\\s*(-?[0-9.]+F),\\s*([0-9.]+F),\\s*([0-9.]+F),\\s*([0-9.]+F)(?:,\\s*new CubeDeformation\\(([0-9.-]+F)\\))?\\)((?:\\s*\\.mirror\\([^)]*\\))*)">
 <#assign textureWidth = 64>
 <#assign textureHeight = 32>
 <#assign boxes = norm?matches(boxRegex)>
 <#list boxes as box>
     <#assign uOff = box?groups[1]?number>
     <#assign vOff = box?groups[2]?number>
-    <#assign boxW = box?groups[6]?replace("F", "", "r")?number>
-    <#assign boxH = box?groups[7]?replace("F", "", "r")?number>
-    <#assign boxD = box?groups[8]?replace("F", "", "r")?number>
+    <#assign boxW = box?groups[7]?replace("F", "", "r")?number>
+    <#assign boxH = box?groups[8]?replace("F", "", "r")?number>
+    <#assign boxD = box?groups[9]?replace("F", "", "r")?number>
     <#assign needW = (uOff + 2 * boxW + 2 * boxD)?int>
     <#assign needH = (vOff + boxD + boxH)?int>
     <#if needW gt textureWidth><#assign textureWidth = needW></#if>
@@ -48,12 +48,22 @@ public class ${modelClass} extends ModelBiped {
     public ${modelClass}() {
         super(0.0F, 0.0F, ${texSize?c}, ${texSize?c});
         this.${partName} = new ModelRenderer(this);
+        <#assign mirrorState = false>
         <#list norm?matches(boxRegex) as box>
-        <#assign w = box?groups[6]?replace("F", "", "r")?number?int?c>
-        <#assign h = box?groups[7]?replace("F", "", "r")?number?int?c>
-        <#assign d = box?groups[8]?replace("F", "", "r")?number?int?c>
+        <#list box?groups[3]?matches("\\.mirror\\(([^)]*)\\)") as mirrorCall>
+        <#assign mirrorArg = mirrorCall?groups[1]?trim>
+        <#assign mirrorState = (mirrorArg == "" || mirrorArg == "true")>
+        </#list>
+        <#assign w = box?groups[7]?replace("F", "", "r")?number?int?c>
+        <#assign h = box?groups[8]?replace("F", "", "r")?number?int?c>
+        <#assign d = box?groups[9]?replace("F", "", "r")?number?int?c>
+        this.${partName}.mirror = ${mirrorState?c};
         this.${partName}.setTextureOffset(${box?groups[1]}, ${box?groups[2]});
-        this.${partName}.addBox(${box?groups[3]}, ${box?groups[4]}, ${box?groups[5]}, ${w}, ${h}, ${d}<#if (box?groups[9])??>, ${box?groups[9]}</#if>);
+        this.${partName}.addBox(${box?groups[4]}, ${box?groups[5]}, ${box?groups[6]}, ${w}, ${h}, ${d}<#if (box?groups[10])??>, ${box?groups[10]}</#if>);
+        <#list box?groups[11]?matches("\\.mirror\\(([^)]*)\\)") as mirrorCall>
+        <#assign mirrorArg = mirrorCall?groups[1]?trim>
+        <#assign mirrorState = (mirrorArg == "" || mirrorArg == "true")>
+        </#list>
         </#list>
     }
 

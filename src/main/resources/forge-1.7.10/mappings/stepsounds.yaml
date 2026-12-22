@@ -13,22 +13,6 @@ ANVIL: soundTypeAnvil
 SLIME: soundTypeStone
 PISTON: soundTypePiston
 
-# Lower-case aliases are used by the render smoke fixture and older workspace
-# values. MCreator's block field normally supplies the upper-case enum name.
-ground: soundTypeGravel
-wood: soundTypeWood
-plant: soundTypeGrass
-stone: soundTypeStone
-metal: soundTypeMetal
-glass: soundTypeGlass
-cloth: soundTypeCloth
-sand: soundTypeSand
-snow: soundTypeSnow
-ladder: soundTypeLadder
-anvil: soundTypeAnvil
-slime: soundTypeStone
-piston: soundTypePiston
-
 # Sound types introduced by newer Minecraft versions are approximated with
 # the closest Forge 1.7.10 Block.SoundType constant. Any other unknown value
 # falls back to the stone sound in block.java.ftl.

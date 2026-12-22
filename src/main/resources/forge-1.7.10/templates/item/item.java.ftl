@@ -34,14 +34,6 @@ public class ${name}Item extends <#if (data.isFood)!false>ItemFood<#else>Item</#
         setUnlocalizedName("${modid}.${registryname}");
         <#if data.texture?has_content>
         <#assign itemTexture = data.texture.namespace() + ":" + data.texture.name()>
-        <#--
-          Heart of the Sea was added in 1.13 and has no 1.7.10 texture.
-          Fall back to an existing vanilla item sprite instead of leaving
-          the item with a missing texture error.
-        -->
-        <#if itemTexture == "minecraft:heart_of_the_sea">
-        <#assign itemTexture = "minecraft:ender_eye">
-        </#if>
         setTextureName("${itemTexture}");
         <#else>
         setTextureName("${modid}:${registryname}");
@@ -94,6 +86,15 @@ public class ${name}Item extends <#if (data.isFood)!false>ItemFood<#else>Item</#
     }
 
     <#if (((data.creativeTabs)![])?size gt 1)>
+    @Override
+    public CreativeTabs[] getCreativeTabs() {
+        return new CreativeTabs[] {
+            <#list ((data.creativeTabs)![]) as creativeTab>
+            ${creativeTabValue([creativeTab])}<#if creativeTab?has_next>,</#if>
+            </#list>
+        };
+    }
+
     @Override
     @SideOnly(Side.CLIENT)
     public void getSubItems(Item item, CreativeTabs tab, List subItems) {

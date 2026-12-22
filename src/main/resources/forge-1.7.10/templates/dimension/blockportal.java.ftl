@@ -6,7 +6,10 @@
   portal blocks directly, so the vanilla neighbour check (which would delete
   any BlockPortal without a complete obsidian frame) is disabled. Walking into
   the portal sends the entity to the linked custom dimension, and walking into
-  a portal of the custom dimension sends it back to the overworld.
+  a portal of the custom dimension sends it back to the overworld. Players are
+  moved by ServerConfigurationManager.transferPlayerToDimension, non-player
+  entities by a copy of the vanilla Entity.travelToDimension lifecycle that
+  passes the generated safe-landing teleporter to the target world.
 
   block metadata: 1 = portal plane spans the X axis, 2 = portal plane spans
   the Z axis (same convention as net.minecraft.block.BlockPortal).
@@ -17,7 +20,12 @@ package ${package}.block;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockPortal;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.item.EntityMinecartContainer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -93,8 +101,71 @@ public class ${name}PortalBlock extends BlockPortal {
             server.getConfigurationManager().transferPlayerToDimension(player, targetDimension,
                     new ${name}Teleporter(targetWorld));
         } else {
-            entity.travelToDimension(targetDimension);
+            this.transferNonPlayer(entity, targetDimension);
         }
+    }
+
+    /**
+     * Moves a non-player entity to another dimension through the generated
+     * teleporter. Entity.travelToDimension cannot take a Teleporter argument,
+     * so its 1.7.10 lifecycle is reproduced here: set the new dimension, remove
+     * the old entity, let the five argument transferEntityToWorld overload
+     * place it with the custom teleporter, reload a copy from NBT in the target
+     * world, mark the original as dead and reset both worlds' entity ticks.
+     * Inventory-carrying carts are snapshotted before removal so their cargo
+     * survives and is not spilled into the source world.
+     */
+    private void transferNonPlayer(Entity entity, int targetDimension) {
+        if (entity.worldObj.isRemote || entity.isDead) {
+            return;
+        }
+        MinecraftServer server = MinecraftServer.getServer();
+        int oldDimension = entity.dimension;
+        WorldServer oldWorld = server.worldServerForDimension(oldDimension);
+        WorldServer targetWorld = server.worldServerForDimension(targetDimension);
+        // Snapshot the persisted entity data before removal.
+        // EntityMinecartContainer.setDead() drops its cargo while removeEntity()
+        // runs, so the inventory has to be saved here.
+        NBTTagCompound snapshot = new NBTTagCompound();
+        entity.writeToNBT(snapshot);
+        if (entity instanceof EntityMinecartContainer) {
+            // Empty the source cart before removeEntity() so setDead() cannot
+            // spawn its cargo as item entities in the source world. The saved
+            // Items tag is restored on the transferred cart below.
+            EntityMinecartContainer sourceCart = (EntityMinecartContainer) entity;
+            for (int slot = 0; slot < sourceCart.getSizeInventory(); slot++) {
+                sourceCart.setInventorySlotContents(slot, null);
+            }
+        }
+        entity.dimension = targetDimension;
+        entity.worldObj.removeEntity(entity);
+        entity.isDead = false;
+        server.getConfigurationManager().transferEntityToWorld(entity, oldDimension, oldWorld, targetWorld,
+                new ${name}Teleporter(targetWorld));
+        Entity transferred = EntityList.createEntityByName(EntityList.getEntityString(entity), targetWorld);
+        if (transferred != null) {
+            transferred.copyDataFrom(entity, true);
+            if (transferred instanceof EntityMinecartContainer && snapshot.hasKey("Items", 9)) {
+                // copyDataFrom() saw the emptied source inventory, so restore
+                // the slots saved in the snapshot (chest and hopper carts).
+                EntityMinecartContainer transferredCart = (EntityMinecartContainer) transferred;
+                NBTTagList items = snapshot.getTagList("Items", 10);
+                for (int i = 0; i < items.tagCount(); i++) {
+                    NBTTagCompound itemTag = items.getCompoundTagAt(i);
+                    int slot = itemTag.getByte("Slot") & 255;
+                    if (slot < transferredCart.getSizeInventory()) {
+                        transferredCart.setInventorySlotContents(slot, ItemStack.loadItemStackFromNBT(itemTag));
+                    }
+                }
+            }
+            targetWorld.spawnEntityInWorld(transferred);
+        }
+        entity.isDead = true;
+        oldWorld.resetUpdateEntityTick();
+        targetWorld.resetUpdateEntityTick();
+        // EntityItem's post-super merge runs on the dead original and
+        // combineItems() rejects dead callers. Other subclass extras, such as
+        // the display block of a minecart, are carried by copyDataFrom().
     }
 }
 <#-- @formatter:on -->

@@ -54,7 +54,9 @@
 package ${package}.worldgen;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -75,6 +77,22 @@ import ${package}.init.${JavaModName}Biomes;
   NBT structure generator for "${_rawStructure}".
 -->
 public class ${name}StructureGenerator implements IWorldGenerator {
+
+    private static final class PlacedBlock {
+        final int x;
+        final int y;
+        final int z;
+        final Block oldBlock;
+        final Block newBlock;
+
+        PlacedBlock(int x, int y, int z, Block oldBlock, Block newBlock) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.oldBlock = oldBlock;
+            this.newBlock = newBlock;
+        }
+    }
 
     private static final String STRUCTURE_RESOURCE = "/assets/${_structureDomain}/structures/${_structurePath}.nbt";
     private static final int SPACING = ${_spacing?c};
@@ -199,6 +217,7 @@ public class ${name}StructureGenerator implements IWorldGenerator {
             paletteProps[i] = props;
         }
         int worldHeight = world.getHeight();
+        List<PlacedBlock> placed = new ArrayList<PlacedBlock>();
         for (int i = 0; i < blocks.tagCount(); i++) {
             NBTTagCompound blockTag = blocks.getCompoundTagAt(i);
             int state = blockTag.getInteger("state");
@@ -219,8 +238,22 @@ public class ${name}StructureGenerator implements IWorldGenerator {
             if (by <= 0 || by >= worldHeight) {
                 continue;
             }
-            int meta = adjustMeta(block, paletteMeta[state], paletteProps[state]);
-            world.setBlock(bx, by, bz, block, meta, 2);
+            Block placedBlock = resolvePlacedBlock(block, paletteProps[state]);
+            int meta = adjustMeta(placedBlock, paletteMeta[state], paletteProps[state]);
+            Block oldBlock = world.getBlock(bx, by, bz);
+            // Place and sync the complete template first. Deferring flag-1
+            // neighbor updates until every block is present avoids making
+            // supports react to a partially stamped structure.
+            if (world.setBlock(bx, by, bz, placedBlock, meta, 2)) {
+                placed.add(new PlacedBlock(bx, by, bz, oldBlock, placedBlock));
+            }
+        }
+        for (int i = 0; i < placed.size(); i++) {
+            PlacedBlock entry = placed.get(i);
+            world.notifyBlockChange(entry.x, entry.y, entry.z, entry.oldBlock);
+            if (entry.newBlock.hasComparatorInputOverride()) {
+                world.func_147453_f(entry.x, entry.y, entry.z, entry.newBlock);
+            }
         }
     }
 
@@ -273,6 +306,18 @@ public class ${name}StructureGenerator implements IWorldGenerator {
         return null;
     }
 
+    private static Block resolvePlacedBlock(Block block, NBTTagCompound props) {
+        if (props != null && "double".equals(props.getString("type"))) {
+            if (block == Blocks.stone_slab) {
+                return Blocks.double_stone_slab;
+            }
+            if (block == Blocks.wooden_slab) {
+                return Blocks.double_wooden_slab;
+            }
+        }
+        return block;
+    }
+
     private static int adjustMeta(Block block, int baseMeta, NBTTagCompound props) {
         if (props == null) {
             return baseMeta;
@@ -312,6 +357,11 @@ public class ${name}StructureGenerator implements IWorldGenerator {
                 return base | 8;
             }
             return base;
+        }
+        if (block == Blocks.double_stone_slab || block == Blocks.double_wooden_slab) {
+            // A double slab is its own block in 1.7.10 and uses only the
+            // variant bits; bit 3 belongs to a single top slab.
+            return baseMeta & 7;
         }
         if (block instanceof net.minecraft.block.BlockChest) {
             String facing = props.getString("facing");

@@ -26,6 +26,7 @@
   exist in 1.7.10 and are excluded by armor.definition.yaml.
 -->
 <#include "/mcitems.ftl">
+<#include "/repairItems.ftl">
 <#include "/creativeTabs.ftl">
 <#assign rarity = ((data.rarity!"COMMON")?lower_case)>
 <#if rarity != "uncommon" && rarity != "rare" && rarity != "epic"><#assign rarity = "common"></#if>
@@ -45,43 +46,6 @@
 </#if>
 <#assign tabs = (data.creativeTabs)![]>
 <#assign hasMultipleTabs = tabs?size gt 1>
-
-<#--
-  Resolves one repair item to a Java expression that evaluates to an Item.
-  Custom elements are referenced through the generator's own init holders.
-  Tool and armor elements are skipped there because their classes are not
-  registered through the Items holder; they never produce broken references.
--->
-<#function repairItemExpression mappedItem>
-    <#if !mappedItem??>
-        <#return "">
-    </#if>
-    <#if mcItemIsCustom(mappedItem)>
-        <#assign elementName = mcItemRaw(mappedItem)?replace("CUSTOM:", "")>
-        <#assign element = (w.getWorkspace().getModElementByName(elementName))!"">
-        <#if !element?has_content>
-            <#return "">
-        </#if>
-        <#if element.getTypeString() == "tool">
-            <#return package + ".init." + JavaModName + "Tools." + element.getRegistryNameUpper()>
-        <#elseif element.getTypeString() == "block" || element.getTypeString() == "plant">
-            <#return "Item.getItemFromBlock(" + package + ".init." + JavaModName + "Blocks." + element.getRegistryNameUpper() + ")">
-        <#elseif element.getTypeString() == "item">
-            <#return package + ".init." + JavaModName + "Items." + element.getRegistryNameUpper()>
-        <#else>
-            <#return "">
-        </#if>
-    </#if>
-    <#assign mapped = mcItemMapped(mappedItem)>
-    <#if mapped?contains("#")>
-        <#assign mapped = mapped?split("#")[0]>
-    </#if>
-    <#if mapped?starts_with("Blocks.")>
-        <#-- Block mappings denote a Block; repair checks compare Items. -->
-        <#return "Item.getItemFromBlock(" + mapped + ")">
-    </#if>
-    <#return mapped>
-</#function>
 
 <#assign repairExpressions = []>
 <#list (data.repairItems![]) as repairItem>

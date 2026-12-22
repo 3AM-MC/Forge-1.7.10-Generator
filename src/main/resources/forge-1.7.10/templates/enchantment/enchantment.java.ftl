@@ -121,13 +121,16 @@
     </#if>
 </#list>
 <#assign incompatibleRefs = []>
+<#assign knownEnchantmentKeys = ["PROTECTION", "FIRE_PROTECTION", "FEATHER_FALLING", "BLAST_PROTECTION", "PROJECTILE_PROTECTION", "RESPIRATION", "AQUA_AFFINITY", "THORNS", "SHARPNESS", "SMITE", "BANE_OF_ARTHROPODS", "KNOCKBACK", "FIRE_ASPECT", "LOOTING", "EFFICIENCY", "SILK_TOUCH", "UNBREAKING", "FORTUNE", "POWER", "PUNCH", "FLAME", "INFINITY", "LUCK_OF_THE_SEA", "LURE"]>
 <#list (data.incompatibleEnchantments![]) as incompatible>
-    <#assign incompatibleRaw = (incompatible.getUnmappedValue())!>
+    <#assign incompatibleRaw = ((incompatible.getUnmappedValue())!"")?trim>
     <#if incompatibleRaw?starts_with("CUSTOM:")>
         <#assign incompatibleElement = (w.getWorkspace().getModElementByName(incompatibleRaw?replace("CUSTOM:", "")))!>
         <#if incompatibleElement?has_content && incompatibleElement.getTypeString() == "enchantment" && incompatibleElement.getRegistryName() != registryname>
             <#assign incompatibleRefs = incompatibleRefs + [package + ".init." + JavaModName + "Enchantments." + incompatibleElement.getRegistryNameUpper()]>
         </#if>
+    <#elseif incompatibleRaw?has_content && !incompatibleRaw?starts_with("#") && knownEnchantmentKeys?seq_contains(incompatibleRaw)>
+        <#assign incompatibleRefs = incompatibleRefs + [generator.map(incompatibleRaw, "enchantments")]>
     </#if>
 </#list>
 package ${package}.enchantment;

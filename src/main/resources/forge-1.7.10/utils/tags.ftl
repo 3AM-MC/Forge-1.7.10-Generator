@@ -39,8 +39,10 @@
 </#function>
 
 <#--
-  Conventional Forge 1.7.10 ore dictionary name for common vanilla/forge tags.
-  Returns an empty string when the tag has no common 1.7.10 equivalent.
+  Verified Forge 1.7.10 ore dictionary name for common vanilla/forge tags.
+  This table mirrors the template's runtime compatibility lookup: only
+  names actually registered by Forge 1.7.10 are returned. Names introduced
+  by newer versions stay on their generated tag_* name.
 -->
 <#function tagCommonOreName path>
     <#assign p = path?trim?lower_case>
@@ -56,28 +58,70 @@
     <#assign namespace = p?keep_before(":")>
     <#assign name = p?keep_after(":")>
     <#if namespace == "minecraft" || namespace == "forge">
-        <#if name?starts_with("ores/")>
-            <#return "ore" + tagCamel(name?remove_beginning("ores/"))>
-        <#elseif name?starts_with("storage_blocks/")>
-            <#return "block" + tagCamel(name?remove_beginning("storage_blocks/"))>
-        <#elseif name?starts_with("ingots/")>
-            <#return "ingot" + tagCamel(name?remove_beginning("ingots/"))>
-        <#elseif name?starts_with("nuggets/")>
-            <#return "nugget" + tagCamel(name?remove_beginning("nuggets/"))>
-        <#elseif name?starts_with("dusts/")>
-            <#return "dust" + tagCamel(name?remove_beginning("dusts/"))>
-        <#elseif name?starts_with("gems/")>
-            <#return "gem" + tagCamel(name?remove_beginning("gems/"))>
-        <#elseif name?starts_with("raw_materials/")>
-            <#return "raw" + tagCamel(name?remove_beginning("raw_materials/"))>
-        <#elseif name == "planks" || name == "wooden_tool_materials">
+        <#if name == "planks" || name == "wooden_tool_materials">
             <#return "plankWood">
         <#elseif name == "logs" || name == "logs_that_burn">
             <#return "logWood">
         <#elseif name == "wooden_slabs">
             <#return "slabWood">
-        <#elseif name == "stone_tool_materials" || name == "stone_crafting_materials">
-            <#return "stoneToolMaterial">
+        <#elseif name == "saplings">
+            <#return "treeSapling">
+        <#elseif name == "leaves">
+            <#return "treeLeaves">
+        <#elseif name == "ores/gold">
+            <#return "oreGold">
+        <#elseif name == "ores/iron">
+            <#return "oreIron">
+        <#elseif name == "ores/lapis">
+            <#return "oreLapis">
+        <#elseif name == "ores/diamond">
+            <#return "oreDiamond">
+        <#elseif name == "ores/redstone">
+            <#return "oreRedstone">
+        <#elseif name == "ores/emerald">
+            <#return "oreEmerald">
+        <#elseif name == "ores/quartz">
+            <#return "oreQuartz">
+        <#elseif name == "ores/coal">
+            <#return "oreCoal">
+        <#elseif name == "storage_blocks/gold">
+            <#return "blockGold">
+        <#elseif name == "storage_blocks/iron">
+            <#return "blockIron">
+        <#elseif name == "storage_blocks/lapis">
+            <#return "blockLapis">
+        <#elseif name == "storage_blocks/diamond">
+            <#return "blockDiamond">
+        <#elseif name == "storage_blocks/redstone">
+            <#return "blockRedstone">
+        <#elseif name == "storage_blocks/emerald">
+            <#return "blockEmerald">
+        <#elseif name == "storage_blocks/quartz">
+            <#return "blockQuartz">
+        <#elseif name == "storage_blocks/coal">
+            <#return "blockCoal">
+        <#elseif name == "ingots/iron">
+            <#return "ingotIron">
+        <#elseif name == "ingots/gold">
+            <#return "ingotGold">
+        <#elseif name == "ingots/brick">
+            <#return "ingotBrick">
+        <#elseif name == "ingots/nether_brick">
+            <#return "ingotBrickNether">
+        <#elseif name == "nuggets/gold">
+            <#return "nuggetGold">
+        <#elseif name == "gems/diamond">
+            <#return "gemDiamond">
+        <#elseif name == "gems/emerald">
+            <#return "gemEmerald">
+        <#elseif name == "gems/quartz">
+            <#return "gemQuartz">
+        <#elseif name == "gems/lapis">
+            <#return "gemLapis">
+        <#elseif name == "dusts/redstone">
+            <#return "dustRedstone">
+        <#elseif name == "dusts/glowstone">
+            <#return "dustGlowstone">
         </#if>
     </#if>
     <#return "">

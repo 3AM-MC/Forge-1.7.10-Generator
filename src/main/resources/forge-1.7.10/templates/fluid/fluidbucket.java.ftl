@@ -46,6 +46,15 @@ setTextureName("bucket_empty");
 
     <#if (((data.creativeTabs)![])?size gt 1)>
     @Override
+    public CreativeTabs[] getCreativeTabs() {
+        return new CreativeTabs[] {
+            <#list ((data.creativeTabs)![]) as creativeTab>
+            ${creativeTabValue([creativeTab])}<#if creativeTab?has_next>,</#if>
+            </#list>
+        };
+    }
+
+    @Override
     @SideOnly(Side.CLIENT)
     public void getSubItems(Item item, CreativeTabs tab, List subItems) {
         <#list ((data.creativeTabs)![]) as creativeTab>

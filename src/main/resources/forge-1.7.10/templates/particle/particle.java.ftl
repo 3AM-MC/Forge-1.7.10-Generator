@@ -119,6 +119,7 @@ public class ${name}Particle extends EntityFX {
 		tessellator.draw();
 		mc.renderEngine.bindTexture(PARTICLE_TEXTURE);
 		tessellator.startDrawingQuads();
+		tessellator.setBrightness(this.getBrightnessForRender(partialTicks));
 		tessellator.setColorRGBA_F(this.particleRed, this.particleGreen, this.particleBlue, this.particleAlpha);
 		tessellator.addVertexWithUV((double) (f11 - rotationX * f10 - rotationXY * f10), (double) (f12 - rotationZ * f10), (double) (f13 - rotationYZ * f10 - rotationXZ * f10), (double) maxU, (double) v1);
 		tessellator.addVertexWithUV((double) (f11 - rotationX * f10 + rotationXY * f10), (double) (f12 + rotationZ * f10), (double) (f13 - rotationYZ * f10 + rotationXZ * f10), (double) maxU, (double) v0);

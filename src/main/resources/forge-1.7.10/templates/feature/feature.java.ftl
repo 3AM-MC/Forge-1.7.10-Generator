@@ -56,6 +56,64 @@
 <#assign _hc = wgCount(_xml)>
 <#assign _hh = wgHeight(_xml, "0", "63")>
 <#assign _rarity = wgRarity(_xml)>
+<#--
+  Keep the declared height distribution separate from its bounds. Forge 1.7.10
+  has no height provider API, so the generated generator implements the vanilla
+  sampling rules for each supported provider family.
+-->
+<#assign _heightKind = "">
+<#assign _heightCode = "0">
+<#assign _heightParam = "0">
+<#assign _heightRange = wgBlock(_xml, "placement_height_range")>
+<#if _heightRange?has_content>
+    <#assign _heightProvider = wgInput(_heightRange, "height")>
+    <#if !_heightProvider?has_content>
+        <#stop "The 1.7.10 feature generator requires a height provider in placement_height_range">
+    </#if>
+    <#assign _heightProviderType = wgBlockType(_heightProvider)>
+    <#if _heightProviderType == "height_provider_constant">
+        <#assign _heightKind = "constant">
+        <#assign _heightCode = "0">
+    <#elseif _heightProviderType == "height_provider_uniform">
+        <#assign _heightKind = "uniform">
+        <#assign _heightCode = "1">
+    <#elseif _heightProviderType == "height_provider_trapezoid">
+        <#assign _rawParam = wgField(_heightProvider, "plateau", "0")>
+        <#if !_rawParam?matches("^[0-9]+$") || (_rawParam?number > 2147483647)>
+            <#stop "Invalid plateau for a trapezoid height provider (expected a non-negative 32-bit integer): " + _rawParam>
+        </#if>
+        <#assign _heightKind = "trapezoid">
+        <#assign _heightCode = "2">
+        <#assign _heightParam = _rawParam?number?c>
+    <#elseif _heightProviderType == "height_provider_biased_to_bottom" || _heightProviderType == "height_provider_very_biased_to_bottom">
+        <#assign _rawParam = wgField(_heightProvider, "inner", "1")>
+        <#if !_rawParam?matches("^[0-9]+$") || (_rawParam?number < 1) || (_rawParam?number > 2147483647)>
+            <#stop "Invalid inner for a biased height provider (expected a positive 32-bit integer): " + _rawParam>
+        </#if>
+        <#assign _heightKind = (_heightProviderType == "height_provider_biased_to_bottom")?then("biased", "very_biased")>
+        <#assign _heightCode = (_heightProviderType == "height_provider_biased_to_bottom")?then("3", "4")>
+        <#assign _heightParam = _rawParam?number?c>
+    <#else>
+        <#stop "Unsupported height provider in a 1.7.10 feature definition: " + _heightProviderType + " (supported: constant, uniform, trapezoid, biased_to_bottom, very_biased_to_bottom)">
+    </#if>
+<#else>
+    <#assign _uniformHeight = wgBlock(_xml, "placement_height_uniform")>
+    <#assign _triangularHeight = wgBlock(_xml, "placement_height_triangular")>
+    <#if _uniformHeight?has_content && _triangularHeight?has_content>
+        <#stop "The 1.7.10 feature generator cannot combine placement_height_uniform and placement_height_triangular">
+    </#if>
+    <#if _uniformHeight?has_content>
+        <#assign _heightKind = "uniform">
+        <#assign _heightCode = "1">
+    <#elseif _triangularHeight?has_content>
+        <#assign _heightKind = "trapezoid">
+        <#assign _heightCode = "2">
+        <#assign _heightParam = "0">
+    </#if>
+</#if>
+<#if _hh["set"] && !_heightKind?has_content>
+    <#stop "The 1.7.10 feature generator could not resolve the declared height distribution">
+</#if>
 
 <#-- Random patch body shared by feature_random_patch_simple and feature_random_patch. -->
 <#macro emitPatch rawBlock tries xzSpread ySpread conditionBlock>
@@ -93,7 +151,7 @@
                 if (_hmin > world.getHeight() - 2) { _hmin = world.getHeight() - 2; }
                 if (_hmax < _hmin) { _hmax = _hmin; }
                 if (_hmax > world.getHeight() - 2) { _hmax = world.getHeight() - 2; }
-                _baseY = _hmin + random.nextInt(_hmax - _hmin + 1);
+                _baseY = _sampleHeight(random, _hmin, _hmax, ${_heightCode}, ${_heightParam});
             }
             <#else>
             _baseY = world.getTopSolidOrLiquidBlock(x, z);
@@ -193,7 +251,13 @@ public class ${name}FeatureGenerator implements IWorldGenerator {
         if (_hmax > world.getHeight() - 2) { _hmax = world.getHeight() - 2; }
         for (int _c = 0; _c < _count; _c++) {
             int x = chunkX * 16 + random.nextInt(16);
-            int y = _hmin + random.nextInt(_hmax - _hmin + 1);
+            int y;
+            <#if _hh["set"]>
+            y = _sampleHeight(random, _hmin, _hmax, ${_heightCode}, ${_heightParam});
+            <#else>
+            // Without a height placement, retain the original uniform 0..63 ore fallback.
+            y = _hmin + random.nextInt(_hmax - _hmin + 1);
+            </#if>
             int z = chunkZ * 16 + random.nextInt(16);
             if (!isBiomeAllowed(world, x, z)) {
                 continue;
@@ -209,36 +273,43 @@ public class ${name}FeatureGenerator implements IWorldGenerator {
             <#assign _rule = wgInput(target, "target")>
             <#assign _ruleType = wgBlockType(_rule)>
             <#if _rawBlock?has_content>
-            <#assign _veinTarget = "Blocks.stone">
+            <#assign _veinTarget = "">
             <#if _ruleType == "rule_test_tag_match">
                 <#assign _tag = wgField(_rule, "tag", "")>
-                <#if _tag?contains("nether")>
-                    <#assign _veinTarget = "Blocks.netherrack">
-                <#elseif _tag?contains("end")>
-                    <#assign _veinTarget = "Blocks.end_stone">
+                <#if !_tag?has_content>
+                    <#stop "The 1.7.10 ore feature has a tag target without a declared tag name">
                 </#if>
+                <#stop "The 1.7.10 ore feature cannot generate a rule_test_tag_match target for tag '" + _tag + "': WorldGenMinable replaces one declared Block and Forge 1.7.10 has no tag-aware ore-host predicate. Use a block match or blockstate match target instead of guessing a host.">
             <#elseif _ruleType == "rule_test_block_match">
                 <#assign _matchRaw = wgField(_rule, "block", "")>
-                <#if _matchRaw?has_content>
-                    <#assign _matchRef = wgBlockRef(_matchRaw)>
-                    <#if _matchRef["ok"]>
-                        <#assign _veinTarget = _matchRef["block"]>
-                    </#if>
+                <#if !_matchRaw?has_content>
+                    <#stop "The 1.7.10 ore feature has a block match target without a declared block">
                 </#if>
+                <#assign _matchRef = wgBlockRef(_matchRaw)>
+                <#if !_matchRef["ok"]>
+                    <#stop "The 1.7.10 ore feature has no block mapping for its replacement target: " + _matchRaw>
+                </#if>
+                <#assign _veinTarget = _matchRef["block"]>
             <#elseif _ruleType == "rule_test_blockstate_match">
                 <#assign _matchRaw = wgField(wgInput(_rule, "blockstate"), "block", "")>
-                <#if _matchRaw?has_content>
-                    <#assign _matchRef = wgBlockRef(_matchRaw)>
-                    <#if _matchRef["ok"]>
-                        <#assign _veinTarget = _matchRef["block"]>
-                    </#if>
+                <#if !_matchRaw?has_content>
+                    <#stop "The 1.7.10 ore feature has a blockstate match target without a declared block">
                 </#if>
+                <#assign _matchRef = wgBlockRef(_matchRaw)>
+                <#if !_matchRef["ok"]>
+                    <#stop "The 1.7.10 ore feature has no block mapping for its replacement target: " + _matchRaw>
+                </#if>
+                <#assign _veinTarget = _matchRef["block"]>
+            <#else>
+                <#stop "Unsupported ore target rule in a 1.7.10 feature definition: " + _ruleType + " (supported: block match, blockstate match)">
             </#if>
             <#assign _bref = wgBlockRef(_rawBlock)>
             <#if !_bref["ok"]>
                 <#stop "The 1.7.10 generator has no block mapping for: " + _bref["raw"]>
             </#if>
             new net.minecraft.world.gen.feature.WorldGenMinable(${_bref["block"]}, ${_bref["meta"]}, ${_veinSize}, ${_veinTarget}).generate(world, random, x, y, z);
+            <#else>
+            <#stop "The 1.7.10 ore feature target requires a block to place">
             </#if>
             </#list>
         }
@@ -263,7 +334,7 @@ public class ${name}FeatureGenerator implements IWorldGenerator {
             if (_hmin > world.getHeight() - 2) { _hmin = world.getHeight() - 2; }
             if (_hmax < _hmin) { _hmax = _hmin; }
             if (_hmax > world.getHeight() - 2) { _hmax = world.getHeight() - 2; }
-            y = _hmin + random.nextInt(_hmax - _hmin + 1);
+            y = _sampleHeight(random, _hmin, _hmax, ${_heightCode}, ${_heightParam});
         }
         <#else>
         y = world.getTopSolidOrLiquidBlock(x, z);
@@ -338,7 +409,7 @@ public class ${name}FeatureGenerator implements IWorldGenerator {
             if (_hmin > world.getHeight() - 9) { _hmin = world.getHeight() - 9; }
             if (_hmax < _hmin) { _hmax = _hmin; }
             if (_hmax > world.getHeight() - 9) { _hmax = world.getHeight() - 9; }
-            y = _hmin + random.nextInt(_hmax - _hmin + 1);
+            y = _sampleHeight(random, _hmin, _hmax, ${_heightCode}, ${_heightParam});
         }
         <#else>
         y = 8 + random.nextInt(Math.max(1, world.getHeight() - 16));
@@ -354,6 +425,46 @@ public class ${name}FeatureGenerator implements IWorldGenerator {
         // The 1.7.10 WorldGenLakes uses the vanilla grass/dirt/stone border; the configured border block is not applied.
         new net.minecraft.world.gen.feature.WorldGenLakes(${_lakeBlock}).generate(world, random, x, y, z);
         </#if>
+    }
+
+    /**
+     * Samples the effective height range using the distribution declared by the
+     * placed feature. The rules mirror the vanilla height providers: trapezoid
+     * is the triangular provider with a zero-width plateau, and both biased
+     * providers retain their declared inner width.
+     */
+    private static int _sampleHeight(Random random, int min, int max, int kind, int parameter) {
+        if (max <= min || kind == 0) {
+            return min;
+        }
+        int _range = max - min;
+        if (kind == 1) {
+            return min + random.nextInt(_range + 1);
+        }
+        if (kind == 2) {
+            if (parameter >= _range) {
+                return min + random.nextInt(_range + 1);
+            }
+            int _overhang = (_range - parameter) / 2;
+            int _plateauSpan = _range - _overhang;
+            return min + random.nextInt(_plateauSpan + 1) + random.nextInt(_overhang + 1);
+        }
+        if (kind == 3) {
+            if (_range - parameter + 1 <= 0) {
+                return min;
+            }
+            int _first = random.nextInt(_range - parameter + 1);
+            return min + random.nextInt(_first + parameter);
+        }
+        if (kind == 4) {
+            if (_range - parameter + 1 <= 0) {
+                return min;
+            }
+            int _innerMax = min + parameter + random.nextInt(_range - parameter + 1);
+            int _biasedMax = min + random.nextInt(_innerMax - min);
+            return min + random.nextInt(_biasedMax - min + parameter);
+        }
+        return min;
     }
 
     private boolean isBiomeAllowed(World world, int x, int z) {

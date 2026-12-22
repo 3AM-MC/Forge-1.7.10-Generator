@@ -31,14 +31,17 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.IItemRenderer;
-import ${package}.util.MCBlockState;
 import org.lwjgl.opengl.GL11;
 
 /**
  * Renders Blockbench JSON block models (format 1.9.0) on Forge 1.7.10.
- * Face UVs in these models use Minecraft's standard 0..16 model UV space
- * (Blockbench's texture_size is informational only). Animated textures are
- * vertical sheets (width x width*frames); only the active frame is sampled.
+ * Face UVs use Minecraft's standard 0..16 model UV space; legacy faces whose
+ * UVs are written in texture pixels are detected per bound texture and
+ * normalized by that texture's size (see isLegacyPixelUv). One model may mix
+ * legacy and standard faces on different textures.
+ * Animated textures are vertical sheets (width x width*frames); only the
+ * active frame is sampled. Geometry is drawn as authored: no rotation is
+ * inferred from block property names.
  */
 @SideOnly(Side.CLIENT)
 public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
@@ -72,11 +75,11 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
 <#if renderTypeId(block) == 2>
 <#assign modelRaw = block.customModelName!"">
 <#assign modelName = modelRaw?split(":")[0]>
-        add("${blockId}", "${modelName?js_string}", tex("${block.texture.format("%s:%s")}")<#list block.getTextureMap().entrySet() as texture>,
-                "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+        add("${blockId}", "${modelName?js_string}", blockTex("${block.texture.format("%s:%s")}")<#list block.getTextureMap().entrySet() as texture>,
+                "${texture.getKey()?js_string}", blockTex("${texture.getValue().format("%s:%s")}")</#list>);
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(net.minecraft.item.Item.getItemFromBlock(${blockField}), ITEM_RENDERER);
 <#elseif renderTypeId(block) == 12>
-        addDefaultCross("${blockId}", tex("${block.texture.format("%s:%s")}"));
+        addDefaultCross("${blockId}", blockTex("${block.texture.format("%s:%s")}"));
 </#if>
 <#if (block.getStateCombinations()![])?size gt 0>
 <#-- State-aware block models: each explicit state is encoded with the same
@@ -87,10 +90,10 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
 <#if stateType == 2>
 <#assign stateModelRaw = state.customModelName!"">
 <#assign stateModelName = stateModelRaw?split(":")[0]>
-        addState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), 2, "${stateModelName?js_string}", tex("${state.texture.format("%s:%s")}")<#list state.getTextureMap().entrySet() as texture>,
-                "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+        addState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), 2, "${stateModelName?js_string}", blockTex("${state.texture.format("%s:%s")}")<#list state.getTextureMap().entrySet() as texture>,
+                "${texture.getKey()?js_string}", blockTex("${texture.getValue().format("%s:%s")}")</#list>);
 <#elseif stateType == 12>
-        addCrossState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), tex("${state.texture.format("%s:%s")}"));
+        addCrossState("${blockId}", ${package}.util.MCBlockState.encodeState(${blockField}, ${stateMetaArgs}), ${package}.util.MCBlockState.stateMask(${blockField}<#list state.stateMap.entrySet() as entry>, "${entry.getKey().name?js_string}"</#list>), blockTex("${state.texture.format("%s:%s")}"));
 </#if>
 </#list>
 </#if>
@@ -99,19 +102,27 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
 <#if (item.renderType!0) == 1 && (item.customModelName!"")?has_content>
 <#assign itemModelRaw = item.customModelName>
 <#assign itemModelName = itemModelRaw?split(":")[0]>
-        addItem("${modid}.${item.getModElement().getRegistryName()}", "${itemModelName?js_string}", tex("${item.texture.format("%s:%s")}")<#list item.getTextureMap().entrySet() as texture>,
-                "${texture.getKey()?js_string}", tex("${texture.getValue().format("%s:%s")}")</#list>);
+        addItem("${modid}.${item.getModElement().getRegistryName()}", "${itemModelName?js_string}", itemTex("${item.texture.format("%s:%s")}")<#list item.getTextureMap().entrySet() as texture>,
+                "${texture.getKey()?js_string}", itemTex("${texture.getValue().format("%s:%s")}")</#list>);
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(${package}.init.${JavaModName}Items.${item.getModElement().getRegistryNameUpper()}, ITEM_RENDERER);
 </#if>
 </#list>
     }
 
-    private static TextureRef tex(String fullName) {
+    private static TextureRef blockTex(String fullName) {
+        return tex(fullName, "textures/blocks/");
+    }
+
+    private static TextureRef itemTex(String fullName) {
+        return tex(fullName, "textures/items/");
+    }
+
+    private static TextureRef tex(String fullName, String folder) {
         int separator = fullName.indexOf(':');
         if (separator < 0) {
-            return new TextureRef("${modid}", fullName);
+            return new TextureRef("${modid}", fullName, folder);
         }
-        return new TextureRef(fullName.substring(0, separator), fullName.substring(separator + 1));
+        return new TextureRef(fullName.substring(0, separator), fullName.substring(separator + 1), folder);
     }
 
     private static void add(String blockName, String model, TextureRef fallback, Object... pairs) {
@@ -204,14 +215,6 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             return null;
         }
         int meta = metadata & 15;
-        // Directional wall models ignore yaw in the state key: the renderer
-        // rotates the selected model according to the actual facing.
-        if (MCBlockState.hasProperty(block, "facing") && !MCBlockState.hasProperty(block, "type")) {
-            String _facing = MCBlockState.getEnumProperty(new MCBlockState(block, meta), "facing");
-            if ("north".equals(_facing) || "south".equals(_facing) || "west".equals(_facing) || "east".equals(_facing)) {
-                meta = MCBlockState.setProperty(block, meta, "facing", "north");
-            }
-        }
         Variant exact = variants.get(meta);
         if (exact != null) {
             return exact;
@@ -289,7 +292,8 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                     quads = new ArrayList<float[][]>();
                     batches.put(texture, quads);
                 }
-        float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z, data.textureWidth, data.textureHeight);
+                boolean pixelUv = isLegacyPixelUv(data, entry, texture);
+                float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z, pixelUv);
                 if (quad != null) {
                     quads.add(quad);
                 }
@@ -297,27 +301,6 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glPushMatrix();
-        String _rotation = "";
-        if (MCBlockState.hasProperty(block, "facing")) {
-            _rotation = MCBlockState.getEnumProperty(new MCBlockState(block, metadata), "facing");
-        } else if (MCBlockState.hasProperty(block, "axis")) {
-            _rotation = MCBlockState.getEnumProperty(new MCBlockState(block, metadata), "axis");
-        }
-        if ("east".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("south".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("west".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("up".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("down".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("x".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 0.0F, 0.0F, 1.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        } else if ("z".equals(_rotation)) {
-            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
-        }
         for (Map.Entry<TextureRef, List<float[][]>> batch : batches.entrySet()) {
             batch.getKey().updateAnimation();
             mc.renderEngine.bindTexture(batch.getKey().location);
@@ -410,8 +393,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         }
         ref.resolved = true;
         try {
-            String folder = ref.name.startsWith("icon_") ? "textures/items/" : "textures/blocks/";
-            ResourceLocation location = new ResourceLocation(ref.namespace, folder + ref.name + ".png");
+            ResourceLocation location = new ResourceLocation(ref.namespace, ref.folder + ref.name + ".png");
             InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(location).getInputStream();
             try {
                 BufferedImage image = ImageIO.read(stream);
@@ -425,7 +407,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             ref.location = location;
             if (ref.height > ref.width && ref.height % ref.width == 0) {
-                ResourceLocation metaLocation = new ResourceLocation(ref.namespace, folder + ref.name + ".png.mcmeta");
+                ResourceLocation metaLocation = new ResourceLocation(ref.namespace, ref.folder + ref.name + ".png.mcmeta");
                 try {
                     InputStream metaStream = Minecraft.getMinecraft().getResourceManager().getResource(metaLocation).getInputStream();
                     try {
@@ -459,12 +441,63 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             return ref.width > 0 && ref.height > 0;
         } catch (Exception ex) {
-            System.err.println("[${modid}] Missing custom model texture: " + ref.namespace + ":" + ref.name);
+            System.err.println("[${modid}] Missing custom model texture: " + ref.namespace + ":" + ref.folder + ref.name + ".png");
             return false;
         }
     }
 
-    private static float[][] buildQuad(Box box, String faceName, Face face, TextureRef texture, int bx, int by, int bz, float textureWidth, float textureHeight) {
+    /**
+     * Detects legacy exporters that wrote UVs in texture pixels instead of the
+     * standard 0..16 model space. The decision uses only model and resource
+     * data: a model with an explicit texture_size declaration is always
+     * standard. Otherwise only the faces bound to the texture being classified
+     * are inspected: that texture's UVs are treated as legacy pixels only when
+     * it is larger than 16 pixels in a dimension where its UVs exceed 16 while
+     * every UV on it still fits inside its pixel bounds. Other textures of the
+     * same model keep their own classification, and models without such
+     * evidence keep the standard normalization, so deliberate REPEAT tiling on
+     * a 16x16 texture (for example water) is unchanged. The per-texture result
+     * is cached on the model entry.
+     */
+    private static boolean isLegacyPixelUv(ModelData data, ModelEntry entry, TextureRef target) {
+        if (data.declaredTextureSize) {
+            return false;
+        }
+        Boolean cached = entry.legacyUvs.get(target);
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        if (!resolve(target)) {
+            return false;
+        }
+        float[] bounds = new float[] { Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY };
+        for (Box box : data.boxes) {
+            for (Face face : box.faces.values()) {
+                TextureRef texture = entry.textures.get(face.texture);
+                if (texture == null) {
+                    texture = entry.fallback;
+                }
+                if (texture != target) {
+                    continue;
+                }
+                bounds[0] = Math.min(bounds[0], Math.min(face.u1, face.u2));
+                bounds[1] = Math.min(bounds[1], Math.min(face.v1, face.v2));
+                bounds[2] = Math.max(bounds[2], Math.max(face.u1, face.u2));
+                bounds[3] = Math.max(bounds[3], Math.max(face.v1, face.v2));
+            }
+        }
+        float epsilon = 0.001F;
+        boolean fitsPixels = bounds[0] >= -epsilon && bounds[1] >= -epsilon
+                && bounds[2] <= target.width + epsilon && bounds[3] <= target.height + epsilon;
+        boolean uOutsideStandard = target.width > 16 && bounds[2] > 16.0F + epsilon;
+        boolean vOutsideStandard = target.height > 16 && bounds[3] > 16.0F + epsilon;
+        boolean legacy = fitsPixels && (uOutsideStandard || vOutsideStandard);
+        entry.legacyUvs.put(target, Boolean.valueOf(legacy));
+        return legacy;
+    }
+
+    private static float[][] buildQuad(Box box, String faceName, Face face, TextureRef texture, int bx, int by, int bz, boolean pixelUv) {
         float x0 = box.minX, x1 = box.maxX, y0 = box.minY, y1 = box.maxY, z0 = box.minZ, z1 = box.maxZ;
         float[][] corners;
         String dir = faceName.toLowerCase(Locale.ROOT);
@@ -483,6 +516,8 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         } else {
             return null;
         }
+        float uDivisor = pixelUv ? Math.max(1.0F, (float) texture.width) : 16.0F;
+        float vDivisor = pixelUv ? Math.max(1.0F, (float) texture.height) : 16.0F;
         float[][] result = new float[4][5];
         for (int i = 0; i < 4; i++) {
             float s = corners[i][3];
@@ -536,9 +571,9 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             result[i][0] = bx + vx;
             result[i][1] = by + vy;
             result[i][2] = bz + vz;
-            // Java model UVs are always expressed in the 0..16 coordinate space.
-            result[i][3] = u / 16.0F;
-            result[i][4] = v / 16.0F;
+            // Standard model space is 0..16; legacy pixel UVs use the bound texture size.
+            result[i][3] = u / uDivisor;
+            result[i][4] = v / vDivisor;
         }
         return result;
     }
@@ -561,8 +596,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             if (root.has("texture_size")) {
                 float[] size = floats(root.getAsJsonArray("texture_size"));
                 if (size.length >= 2 && size[0] > 0.0F && size[1] > 0.0F) {
-                    data.textureWidth = size[0];
-                    data.textureHeight = size[1];
+                    data.declaredTextureSize = true;
                 }
             }
             JsonArray elements = root.getAsJsonArray("elements");
@@ -629,6 +663,8 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         final String model;
         final TextureRef fallback;
         final Map<String, TextureRef> textures;
+        // Per-texture result: true only for faces written in legacy pixel UVs.
+        final Map<TextureRef, Boolean> legacyUvs = new HashMap<TextureRef, Boolean>();
 
         ModelEntry(String model, TextureRef fallback, Map<String, TextureRef> textures) {
             this.model = model;
@@ -654,6 +690,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
     private static final class TextureRef {
         final String namespace;
         final String name;
+        final String folder;
         ResourceLocation location;
         int width;
         int height;
@@ -664,9 +701,10 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         float vScale = 1.0F;
         float vOffset = 0.0F;
 
-        TextureRef(String namespace, String name) {
+        TextureRef(String namespace, String name, String folder) {
             this.namespace = namespace;
             this.name = name;
+            this.folder = folder;
         }
 
         void updateAnimation() {
@@ -686,8 +724,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
 
     private static final class ModelData {
         final List<Box> boxes = new ArrayList<Box>();
-        float textureWidth = 16.0F;
-        float textureHeight = 16.0F;
+        boolean declaredTextureSize;
     }
 
     private static final class Box {
@@ -756,7 +793,8 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                         quads = new ArrayList<float[][]>();
                         batches.put(texture, quads);
                     }
-                    float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, 0, 0, 0, model.textureWidth, model.textureHeight);
+                    boolean pixelUv = isLegacyPixelUv(model, entry, texture);
+                    float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, 0, 0, 0, pixelUv);
                     if (quad != null) {
                         quads.add(quad);
                     }

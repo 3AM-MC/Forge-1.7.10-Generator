@@ -7,9 +7,12 @@
 package ${package}.util;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.util.ForgeDirection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -101,6 +104,7 @@ public final class MCBlockState {
         int offset;
         int width;
         int minValue;
+        int maxValue;
         String[] values;
 
         int mask() {
@@ -113,66 +117,19 @@ public final class MCBlockState {
         while ((maxValue >> bits) > 0) {
             bits++;
         }
-        return Math.max(1, bits);
-    }
-
-    private static String normalize(String value) {
-        if (value == null) {
-            return "";
-        }
-        String text = value.trim();
-        int colon = text.lastIndexOf(':');
-        if (colon >= 0) {
-            text = text.substring(colon + 1);
-        }
-        text = text.toLowerCase(Locale.ENGLISH);
-        while (text.length() > 1) {
-            int underscore = text.lastIndexOf('_');
-            if (underscore <= 0 || underscore == text.length() - 1) {
-                break;
-            }
-            boolean digits = true;
-            for (int i = underscore + 1; i < text.length(); i++) {
-                if (Character.digit(text.charAt(i), 10) < 0) {
-                    digits = false;
-                    break;
-                }
-            }
-            if (!digits) {
-                break;
-            }
-            text = text.substring(0, underscore);
-        }
-        return text;
+        return bits;
     }
 
     /**
      * Registers the property layout of a generated block class. Definitions are
      * {kind, name, ...}: "B" boolean, "I" integer (min, max) and "E" enum values.
+     * Every declared property is laid out in declaration order. A property that
+     * does not fit into the four metadata bits is reported and left unregistered;
+     * its value is never derived from another property.
      */
     public static synchronized void registerSchema(Class<?> blockClass, String[]... definitions) {
         if (blockClass == null || definitions == null) {
             return;
-        }
-        boolean hasFacing = false;
-        boolean hasDirectionalType = false;
-        for (String[] definition : definitions) {
-            if (definition == null || definition.length < 3 || definition[0].charAt(0) != 'E') {
-                continue;
-            }
-            String _name = normalize(definition[1]);
-            if ("facing".equals(_name)) {
-                hasFacing = true;
-            } else if ("type".equals(_name)) {
-                boolean floor = false, ceiling = false, wall = false;
-                for (int i = 2; i < definition.length; i++) {
-                    String _v = normalize(definition[i]);
-                    floor |= "floor".equals(_v);
-                    ceiling |= "ceiling".equals(_v);
-                    wall |= "wall".equals(_v);
-                }
-                hasDirectionalType = floor && ceiling && wall;
-            }
         }
         Schema schema = new Schema();
         int offset = 0;
@@ -183,27 +140,30 @@ public final class MCBlockState {
             Property property = new Property();
             property.kind = definition[0].charAt(0);
             property.name = definition[1];
-            // Lantern placement types are fully determined by the facing side
-            // (up = floor, down = ceiling, any horizontal side = wall).  Do
-            // not spend metadata bits on a redundant derived property.
-            if (hasFacing && hasDirectionalType && property.kind == 'E' && "type".equals(normalize(property.name))) {
-                continue;
-            }
             if (property.kind == 'B') {
                 property.width = 1;
             } else if (property.kind == 'E') {
                 property.values = Arrays.copyOfRange(definition, 2, definition.length);
+                if (property.values.length == 0) {
+                    continue;
+                }
                 property.width = bitsFor(Math.max(0, property.values.length - 1));
             } else if (property.kind == 'I' && definition.length >= 4) {
                 property.minValue = Integer.parseInt(definition[2]);
-                int maxValue = Integer.parseInt(definition[3]);
-                property.width = bitsFor(Math.max(0, maxValue - property.minValue));
+                property.maxValue = Integer.parseInt(definition[3]);
+                if (property.maxValue < property.minValue) {
+                    continue;
+                }
+                property.width = bitsFor(Math.max(0, property.maxValue - property.minValue));
             } else {
                 continue;
             }
             property.offset = offset;
-			// 1.7.10 stores all block metadata in a four-bit nibble.
-			if (offset + property.width > 4) {
+            // 1.7.10 stores all block metadata in a four-bit nibble.
+            if (offset + property.width > 4) {
+                System.err.println("[MCBlockState] Property '" + property.name + "' of "
+                        + blockClass.getSimpleName() + " does not fit into the four block metadata bits"
+                        + " next to the properties declared before it; it is not registered.");
                 continue;
             }
             offset += property.width;
@@ -213,16 +173,15 @@ public final class MCBlockState {
     }
 
     private static Property findProperty(Block block, String name) {
-        if (block == null) {
+        if (block == null || name == null) {
             return null;
         }
         Schema schema = SCHEMAS.get(block.getClass());
         if (schema == null) {
             return null;
         }
-        String wanted = normalize(name);
         for (Property property : schema.properties) {
-            if (normalize(property.name).equals(wanted)) {
+            if (property.name.equals(name)) {
                 return property;
             }
         }
@@ -237,9 +196,8 @@ public final class MCBlockState {
         if (property == null || property.values == null || value == null) {
             return null;
         }
-        String wanted = normalize(value);
         for (String candidate : property.values) {
-            if (normalize(candidate).equals(wanted)) {
+            if (candidate.equals(value)) {
                 return candidate;
             }
         }
@@ -261,11 +219,6 @@ public final class MCBlockState {
             Property property = findProperty(block, name);
             if (property != null) {
                 mask |= property.mask() << property.offset;
-            } else if ("type".equals(normalize(name))) {
-                Property facing = findProperty(block, "facing");
-                if (facing != null) {
-                    mask |= facing.mask() << facing.offset;
-                }
             }
         }
         return mask;
@@ -276,8 +229,15 @@ public final class MCBlockState {
             return false;
         }
         Property found = findProperty(state.block, property);
-        if (found != null && found.kind == 'B') {
+        if (found != null) {
+            if (found.kind != 'B') {
+                return false;
+            }
             return ((state.meta >>> found.offset) & found.mask()) != 0;
+        }
+        if (state.block != null && SCHEMAS.get(state.block.getClass()) != null) {
+            // Schema-backed blocks expose only the properties they declared.
+            return false;
         }
         return (state.meta & 1) != 0;
     }
@@ -287,9 +247,20 @@ public final class MCBlockState {
             return -1;
         }
         Property found = findProperty(state.block, property);
-        if (found != null && found.kind == 'I') {
-            return ((state.meta >>> found.offset) & found.mask()) + found.minValue;
+        if (found != null) {
+            if (found.kind != 'I') {
+                return -1;
+            }
+            int value = ((state.meta >>> found.offset) & found.mask()) + found.minValue;
+            // Unused bit patterns of a non power-of-two range are clamped to
+            // the declared maximum instead of exposing values the property
+            // cannot hold.
+            return value > found.maxValue ? found.maxValue : value;
         }
+        if (state.block != null && SCHEMAS.get(state.block.getClass()) != null) {
+            return -1;
+        }
+        // Legacy raw-metadata fallback for blocks without a schema.
         return state.meta;
     }
 
@@ -302,57 +273,12 @@ public final class MCBlockState {
             int index = (state.meta >>> found.offset) & found.mask();
             return found.values[index < found.values.length ? index : 0];
         }
-        String wanted = normalize(property);
-        if ("facing".equals(wanted)) {
-            String placed = PLACED_FACING.get();
-            if (placed != null) {
-                return placed;
-            }
-        } else if ("axis".equals(wanted)) {
-            int axisMeta = state.meta & 12;
-            return axisMeta == 4 ? "x" : (axisMeta == 8 ? "z" : "y");
-        } else if ("type".equals(wanted) && findProperty(state.block, "facing") != null) {
-            String facing = getEnumProperty(state, "facing");
-            if ("down".equalsIgnoreCase(facing)) {
-                return "ceiling";
-            }
-            if ("up".equalsIgnoreCase(facing)) {
-                return "floor";
-            }
-            return "wall";
-        }
+        // Only an explicit enum value (or the holder's own variant) is returned;
+        // property names and metadata bits are never interpreted as directions.
         if (state.variant != null) {
             return state.variant;
         }
         return state.meta == 0 ? "normal" : String.valueOf(state.meta);
-    }
-
-    public static int metaForEnumValue(String value) {
-        if (value == null) {
-            return -1;
-        }
-        String text = value.trim().toLowerCase(java.util.Locale.ENGLISH);
-        if (text.length() == 0) {
-            return -1;
-        }
-        if (text.equals("normal") || text.equals("none") || text.equals("default") || text.equals("base")
-                || text.equals("empty") || text.equals("off") || text.equals("false") || text.equals("inactive")
-                || text.equals("bottom") || text.equals("lower") || text.equals("left") || text.equals("single")
-                || text.equals("straight") || text.equals("north") || text.equals("south") || text.equals("west")
-                || text.equals("east")) {
-            return 0;
-        }
-        if (text.equals("true") || text.equals("on") || text.equals("lit") || text.equals("powered")
-                || text.equals("active") || text.equals("top") || text.equals("upper") || text.equals("right")
-                || text.equals("inner") || text.equals("outer")) {
-            return 1;
-        }
-        try {
-            int parsed = Integer.parseInt(text);
-            return parsed < 0 ? 0 : (parsed > 15 ? 15 : parsed);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
     }
 
     public static MCBlockState withBooleanProperty(MCBlockState state, String property, boolean value) {
@@ -360,11 +286,18 @@ public final class MCBlockState {
             return new MCBlockState(Blocks.air, 0);
         }
         Property found = findProperty(state.block, property);
-        if (found != null && found.kind == 'B') {
+        if (found != null) {
+            if (found.kind != 'B') {
+                return state;
+            }
             int bit = 1 << found.offset;
             int next = value ? (state.meta | bit) : (state.meta & ~bit);
             return new MCBlockState(state.block, next, state.variant);
         }
+        if (state.block != null && SCHEMAS.get(state.block.getClass()) != null) {
+            return state;
+        }
+        // Legacy raw-metadata fallback for blocks without a schema.
         int next = value ? (state.meta | 1) : (state.meta & ~1);
         return new MCBlockState(state.block, next, state.variant);
     }
@@ -374,14 +307,21 @@ public final class MCBlockState {
             return new MCBlockState(Blocks.air, 0);
         }
         Property found = findProperty(state.block, property);
-        if (found != null && found.kind == 'I') {
+        if (found != null) {
+            if (found.kind != 'I') {
+                return state;
+            }
             int minimum = found.minValue;
-            int maximum = minimum + found.mask();
+            int maximum = found.maxValue;
             int clamped = value < minimum ? minimum : (value > maximum ? maximum : value);
             int bits = found.mask() << found.offset;
             int next = (state.meta & ~bits) | ((clamped - minimum) << found.offset);
             return new MCBlockState(state.block, next, state.variant);
         }
+        if (state.block != null && SCHEMAS.get(state.block.getClass()) != null) {
+            return state;
+        }
+        // Legacy raw-metadata fallback for blocks without a schema.
         int next = value < 0 ? 0 : (value > 15 ? 15 : value);
         return new MCBlockState(state.block, next, state.variant);
     }
@@ -391,37 +331,24 @@ public final class MCBlockState {
             return new MCBlockState(Blocks.air, 0);
         }
         Property found = findProperty(state.block, property);
-        if (found != null && found.kind == 'E') {
-            String match = findEnumValue(found, value);
-            if (match != null) {
-                int index = 0;
-                for (int i = 0; i < found.values.length; i++) {
-                    if (found.values[i].equals(match)) {
-                        index = i;
-                        break;
-                    }
-                }
-                int bits = found.mask() << found.offset;
-                int next = (state.meta & ~bits) | ((index << found.offset) & bits);
-                return new MCBlockState(state.block, next, match);
-            }
-            return new MCBlockState(state.block, state.meta, value);
+        if (found == null || found.kind != 'E') {
+            // Unknown properties and values of an undeclared kind are not guessed.
+            return state;
         }
-        if ("type".equals(normalize(property)) && findProperty(state.block, "facing") != null && value != null) {
-            String _normalized = normalize(value);
-            if ("floor".equals(_normalized)) {
-                return withEnumProperty(state, "facing", "up");
-            }
-            if ("ceiling".equals(_normalized)) {
-                return withEnumProperty(state, "facing", "down");
-            }
-            if ("wall".equals(_normalized)) {
-                return withEnumProperty(state, "facing", "north");
+        String match = findEnumValue(found, value);
+        if (match == null) {
+            return state;
+        }
+        int index = 0;
+        for (int i = 0; i < found.values.length; i++) {
+            if (found.values[i].equals(match)) {
+                index = i;
+                break;
             }
         }
-        int parsed = metaForEnumValue(value);
-        int next = parsed >= 0 ? parsed : state.meta;
-        return new MCBlockState(state.block, next, value);
+        int bits = found.mask() << found.offset;
+        int next = (state.meta & ~bits) | ((index << found.offset) & bits);
+        return new MCBlockState(state.block, next, match);
     }
 
     /**
@@ -429,15 +356,39 @@ public final class MCBlockState {
      * registration and by generated procedures.
      */
     public static int setProperty(Block block, int meta, String property, Object value) {
+        if (value == null) {
+            return meta;
+        }
         MCBlockState state = new MCBlockState(block, meta);
+        Property declared = findProperty(block, property);
+        if (declared != null) {
+            if (declared.kind == 'B') {
+                if (value instanceof Boolean) {
+                    return withBooleanProperty(state, property, ((Boolean) value).booleanValue()).getMeta();
+                }
+                return meta;
+            }
+            if (declared.kind == 'I') {
+                if (value instanceof Number) {
+                    return withIntegerProperty(state, property, ((Number) value).intValue()).getMeta();
+                }
+                return meta;
+            }
+            if (declared.kind == 'E') {
+                return withEnumProperty(state, property, String.valueOf(value)).getMeta();
+            }
+            return meta;
+        }
+        if (block != null && SCHEMAS.get(block.getClass()) != null) {
+            // An undeclared property of a schema-backed block is left untouched.
+            return meta;
+        }
+        // Legacy raw-metadata fallback for blocks without a schema.
         if (value instanceof Boolean) {
             return withBooleanProperty(state, property, ((Boolean) value).booleanValue()).getMeta();
         }
         if (value instanceof Number) {
             return withIntegerProperty(state, property, ((Number) value).intValue()).getMeta();
-        }
-        if (value instanceof String) {
-            return withEnumProperty(state, property, (String) value).getMeta();
         }
         return meta;
     }
@@ -460,110 +411,194 @@ public final class MCBlockState {
         return meta;
     }
 
-    public static net.minecraftforge.common.util.ForgeDirection getDirectionProperty(MCBlockState state) {
+    public static ForgeDirection getDirectionProperty(MCBlockState state) {
         if (state == null || state.block == null) {
-            return net.minecraftforge.common.util.ForgeDirection.NORTH;
+            return ForgeDirection.NORTH;
         }
         Block block = state.block;
         int meta = state.meta;
+        // The door and trapdoor metadata contracts are fixed by vanilla.
+        if (block instanceof BlockDoor) {
+            if ((meta & 8) != 0) {
+                // The upper half stores the hinge in bit 0 and carries no facing.
+                return ForgeDirection.UNKNOWN;
+            }
+            switch (meta & 3) {
+                case 0: return ForgeDirection.EAST;
+                case 1: return ForgeDirection.SOUTH;
+                case 2: return ForgeDirection.WEST;
+                default: return ForgeDirection.NORTH;
+            }
+        }
+        if (block instanceof BlockTrapDoor) {
+            switch (meta & 3) {
+                case 0: return ForgeDirection.NORTH;
+                case 1: return ForgeDirection.SOUTH;
+                case 2: return ForgeDirection.WEST;
+                default: return ForgeDirection.EAST;
+            }
+        }
         Property facingProperty = findProperty(block, "facing");
         if (facingProperty != null) {
+            if (facingProperty.kind != 'E') {
+                return ForgeDirection.UNKNOWN;
+            }
             String value = getEnumProperty(state, "facing");
             try {
-                return net.minecraftforge.common.util.ForgeDirection.valueOf(value.toUpperCase(Locale.ENGLISH));
+                return ForgeDirection.valueOf(value.toUpperCase(Locale.ENGLISH));
             } catch (IllegalArgumentException ignored) {
-                return net.minecraftforge.common.util.ForgeDirection.NORTH;
+                return ForgeDirection.UNKNOWN;
             }
         }
         Property axisProperty = findProperty(block, "axis");
         if (axisProperty != null) {
+            if (axisProperty.kind != 'E') {
+                return ForgeDirection.UNKNOWN;
+            }
             String value = getEnumProperty(state, "axis");
-            return "x".equals(value) ? net.minecraftforge.common.util.ForgeDirection.EAST
-                    : ("z".equals(value) ? net.minecraftforge.common.util.ForgeDirection.SOUTH
-                    : net.minecraftforge.common.util.ForgeDirection.UP);
+            if ("x".equals(value)) {
+                return ForgeDirection.EAST;
+            }
+            if ("z".equals(value)) {
+                return ForgeDirection.SOUTH;
+            }
+            if ("y".equals(value)) {
+                return ForgeDirection.UP;
+            }
+            return ForgeDirection.UNKNOWN;
         }
         String placed = PLACED_FACING.get();
         if (placed != null) {
             try {
-                return net.minecraftforge.common.util.ForgeDirection.valueOf(placed.toUpperCase(Locale.ENGLISH));
+                return ForgeDirection.valueOf(placed.toUpperCase(Locale.ENGLISH));
             } catch (IllegalArgumentException ignored) {
-                // Fall through to the metadata based defaults.
+                // Fall through to the metadata based contracts below.
             }
         }
+        // Vanilla block classes define their own metadata bit layouts.
         if (block instanceof net.minecraft.block.BlockRotatedPillar) {
             int axis = meta & 12;
             if (axis == 4) {
-                return net.minecraftforge.common.util.ForgeDirection.EAST;
+                return ForgeDirection.EAST;
             }
             if (axis == 8) {
-                return net.minecraftforge.common.util.ForgeDirection.SOUTH;
+                return ForgeDirection.SOUTH;
             }
-            return net.minecraftforge.common.util.ForgeDirection.UP;
+            return ForgeDirection.UP;
         }
         if (block instanceof net.minecraft.block.BlockStairs) {
             switch (meta & 3) {
-                case 0: return net.minecraftforge.common.util.ForgeDirection.EAST;
-                case 1: return net.minecraftforge.common.util.ForgeDirection.WEST;
-                case 2: return net.minecraftforge.common.util.ForgeDirection.SOUTH;
-                default: return net.minecraftforge.common.util.ForgeDirection.NORTH;
+                case 0: return ForgeDirection.EAST;
+                case 1: return ForgeDirection.WEST;
+                case 2: return ForgeDirection.SOUTH;
+                default: return ForgeDirection.NORTH;
             }
         }
         if (block instanceof net.minecraft.block.BlockDirectional) {
             switch (meta & 3) {
-                case 0: return net.minecraftforge.common.util.ForgeDirection.SOUTH;
-                case 1: return net.minecraftforge.common.util.ForgeDirection.WEST;
-                case 2: return net.minecraftforge.common.util.ForgeDirection.NORTH;
-                default: return net.minecraftforge.common.util.ForgeDirection.EAST;
+                case 0: return ForgeDirection.SOUTH;
+                case 1: return ForgeDirection.WEST;
+                case 2: return ForgeDirection.NORTH;
+                default: return ForgeDirection.EAST;
             }
         }
         if (block instanceof net.minecraft.block.BlockPistonBase || block instanceof net.minecraft.block.BlockPistonExtension) {
             switch (meta & 7) {
-                case 0: return net.minecraftforge.common.util.ForgeDirection.DOWN;
-                case 1: return net.minecraftforge.common.util.ForgeDirection.UP;
-                case 2: return net.minecraftforge.common.util.ForgeDirection.NORTH;
-                case 3: return net.minecraftforge.common.util.ForgeDirection.SOUTH;
-                case 4: return net.minecraftforge.common.util.ForgeDirection.WEST;
-                case 5: return net.minecraftforge.common.util.ForgeDirection.EAST;
-                default: return net.minecraftforge.common.util.ForgeDirection.NORTH;
+                case 0: return ForgeDirection.DOWN;
+                case 1: return ForgeDirection.UP;
+                case 2: return ForgeDirection.NORTH;
+                case 3: return ForgeDirection.SOUTH;
+                case 4: return ForgeDirection.WEST;
+                case 5: return ForgeDirection.EAST;
+                default: return ForgeDirection.NORTH;
             }
         }
+        if (SCHEMAS.get(block.getClass()) != null) {
+            // A schema-backed block without a declared direction property has
+            // no generic metadata layout to guess from.
+            return ForgeDirection.UNKNOWN;
+        }
+        // Legacy raw metadata layout of vanilla blocks that have no schema.
         switch (meta) {
-            case 2: return net.minecraftforge.common.util.ForgeDirection.NORTH;
-            case 3: return net.minecraftforge.common.util.ForgeDirection.SOUTH;
-            case 4: return net.minecraftforge.common.util.ForgeDirection.WEST;
-            case 5: return net.minecraftforge.common.util.ForgeDirection.EAST;
-            default: return net.minecraftforge.common.util.ForgeDirection.NORTH;
+            case 2: return ForgeDirection.NORTH;
+            case 3: return ForgeDirection.SOUTH;
+            case 4: return ForgeDirection.WEST;
+            case 5: return ForgeDirection.EAST;
+            default: return ForgeDirection.NORTH;
         }
     }
 
-    public static MCBlockState withDirectionProperty(MCBlockState state, net.minecraftforge.common.util.ForgeDirection direction) {
+    public static MCBlockState withDirectionProperty(MCBlockState state, ForgeDirection direction) {
         if (state == null) {
             return new MCBlockState(Blocks.air, 0);
         }
-        if (direction == null) {
+        if (direction == null || state.block == null) {
             return state;
         }
         Block block = state.block;
         int meta = state.meta;
         int next = meta;
-        if (findProperty(block, "facing") != null) {
+        // The door and trapdoor metadata contracts are fixed by vanilla. The
+        // upper door half only stores hinge and power bits, so it is never written.
+        if (block instanceof BlockDoor) {
+            if ((meta & 8) != 0) {
+                return state;
+            }
+            switch (direction) {
+                case EAST: next = (meta & ~3) | 0; break;
+                case SOUTH: next = (meta & ~3) | 1; break;
+                case WEST: next = (meta & ~3) | 2; break;
+                case NORTH: next = (meta & ~3) | 3; break;
+                default: next = meta;
+            }
+            return new MCBlockState(block, next, state.variant);
+        }
+        if (block instanceof BlockTrapDoor) {
+            // Bit 2 (open) and bit 3 (top half) are unrelated to the direction.
+            switch (direction) {
+                case NORTH: next = (meta & ~3) | 0; break;
+                case SOUTH: next = (meta & ~3) | 1; break;
+                case WEST: next = (meta & ~3) | 2; break;
+                case EAST: next = (meta & ~3) | 3; break;
+                default: next = meta;
+            }
+            return new MCBlockState(block, next, state.variant);
+        }
+        Property facingProperty = findProperty(block, "facing");
+        if (facingProperty != null) {
+            if (facingProperty.kind != 'E') {
+                return state;
+            }
             String facing = direction.name().toLowerCase(Locale.ENGLISH);
-            if (findEnumValue(findProperty(block, "facing"), facing) != null) {
+            if (findEnumValue(facingProperty, facing) != null) {
                 return withEnumProperty(state, "facing", facing);
             }
             return state;
         }
-        if (findProperty(block, "axis") != null) {
-            String axis = direction == net.minecraftforge.common.util.ForgeDirection.UP
-                    || direction == net.minecraftforge.common.util.ForgeDirection.DOWN ? "y"
-                    : (direction == net.minecraftforge.common.util.ForgeDirection.EAST
-                    || direction == net.minecraftforge.common.util.ForgeDirection.WEST ? "x" : "z");
+        Property axisProperty = findProperty(block, "axis");
+        if (axisProperty != null) {
+            if (axisProperty.kind != 'E') {
+                return state;
+            }
+            String axis;
+            if (direction == ForgeDirection.UP || direction == ForgeDirection.DOWN) {
+                axis = "y";
+            } else if (direction == ForgeDirection.EAST || direction == ForgeDirection.WEST) {
+                axis = "x";
+            } else if (direction == ForgeDirection.NORTH || direction == ForgeDirection.SOUTH) {
+                axis = "z";
+            } else {
+                return state;
+            }
+            if (findEnumValue(axisProperty, axis) == null) {
+                return state;
+            }
             return withEnumProperty(state, "axis", axis);
         }
         if (block instanceof net.minecraft.block.BlockRotatedPillar) {
-            if (direction == net.minecraftforge.common.util.ForgeDirection.EAST || direction == net.minecraftforge.common.util.ForgeDirection.WEST) {
+            if (direction == ForgeDirection.EAST || direction == ForgeDirection.WEST) {
                 next = (meta & ~12) | 4;
-            } else if (direction == net.minecraftforge.common.util.ForgeDirection.NORTH || direction == net.minecraftforge.common.util.ForgeDirection.SOUTH) {
+            } else if (direction == ForgeDirection.NORTH || direction == ForgeDirection.SOUTH) {
                 next = (meta & ~12) | 8;
             } else {
                 next = meta & ~12;
@@ -600,7 +635,12 @@ public final class MCBlockState {
                 default: facing = meta & 7;
             }
             next = (meta & ~7) | facing;
+        } else if (SCHEMAS.get(block.getClass()) != null) {
+            // Schema-backed blocks without a declared facing/axis property do
+            // not have a generic metadata direction layout.
+            return state;
         } else {
+            // Legacy raw metadata layout of vanilla blocks that have no schema.
             switch (direction) {
                 case NORTH: next = 2; break;
                 case SOUTH: next = 3; break;

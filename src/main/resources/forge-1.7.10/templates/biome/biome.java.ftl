@@ -26,7 +26,7 @@
     entry that references a CUSTOM: entity falls back to EntityZombie instead
     of emitting a reference to a class that is never generated.
   * Only vanilla tree generators exist in 1.7.10; "Birch trees" uses
-    WorldGenTrees with birch wood/leaf metadata, "Mega spruce trees" uses
+    WorldGenForest (birch trees), "Mega spruce trees" uses
     WorldGenTaiga2 as the closest large conifer.
 -->
 <#function climateRangeWeight point>
@@ -63,7 +63,7 @@
     <#elseif entityName == "EntityCow"><#return "net.minecraft.entity.passive.EntityCow">
     <#elseif entityName == "EntityHorse"><#return "net.minecraft.entity.passive.EntityHorse">
     <#elseif entityName == "EntityMooshroom"><#return "net.minecraft.entity.passive.EntityMooshroom">
-    <#elseif entityName == "EntityOcelot" || entityName == "EntityOzelot"><#return "net.minecraft.entity.passive.EntityOzelot">
+    <#elseif entityName == "EntityOcelot" || entityName == "EntityOzelot"><#return "net.minecraft.entity.passive.EntityOcelot">
     <#elseif entityName == "EntityPig"><#return "net.minecraft.entity.passive.EntityPig">
     <#elseif entityName == "EntitySheep"><#return "net.minecraft.entity.passive.EntitySheep">
     <#elseif entityName == "EntitySquid"><#return "net.minecraft.entity.passive.EntitySquid">
@@ -93,6 +93,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraft.world.gen.feature.WorldGenBigTree;
+import net.minecraft.world.gen.feature.WorldGenForest;
 import net.minecraft.world.gen.feature.WorldGenMegaPineTree;
 import net.minecraft.world.gen.feature.WorldGenSavannaTree;
 import net.minecraft.world.gen.feature.WorldGenTaiga2;
@@ -186,7 +187,7 @@ public class ${name}Biome extends BiomeGenBase {
         <#if treeType == "Big trees">
         return new WorldGenBigTree(false);
         <#elseif treeType == "Birch trees">
-        return new WorldGenTrees(false, 2, 2, 5, false);
+        return new WorldGenForest(false, false);
         <#elseif treeType == "Savanna trees">
         return new WorldGenSavannaTree(false);
         <#elseif treeType == "Mega pine trees">

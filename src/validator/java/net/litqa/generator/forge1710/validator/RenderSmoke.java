@@ -140,10 +140,12 @@ public final class RenderSmoke {
         require(toolCode.contains("new FishHook(worldIn, player)"),
                 "A fishing rod must cast its own hook subclass");
         require(toolCode.contains("extends EntityFishHook"), "The custom hook must extend EntityFishHook");
-        require(toolCode.contains("new ItemStack(Items.fishing_rod)"),
-                "The custom hook must present the vanilla rod identity during its update");
+        require(toolCode.contains("new ItemStack(Items.fishing_rod, held.stackSize, held.getItemDamage())"),
+                "The custom hook must present the vanilla rod identity while preserving the held stack size and damage");
+        require(toolCode.contains("setTagCompound(") && toolCode.contains("stackTagCompound.copy()"),
+                "The custom hook must copy the held rod's NBT onto the temporary vanilla rod");
         require(toolCode.contains("mainInventory[slot] = held;"),
-                "The custom hook must restore the original rod stack");
+                "The custom hook must restore the original rod stack and its NBT");
 
         Map<String, Object> bucketData = new HashMap<>();
         bucketData.put("textureBucket", "");

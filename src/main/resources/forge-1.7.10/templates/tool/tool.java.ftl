@@ -13,6 +13,7 @@
   Unsupported fields are excluded by tool.definition.yaml.
 -->
 <#include "/mcitems.ftl">
+<#include "/repairItems.ftl">
 <#include "/creativeTabs.ftl">
 <#assign toolType = (data.toolType!"")>
 <#assign rarity = ((data.rarity!"COMMON")?lower_case)>
@@ -27,43 +28,6 @@
 <#assign isMaterialTool = toolType == "Pickaxe" || toolType == "Axe" || toolType == "Spade" || toolType == "Hoe" || toolType == "Sword">
 <#assign tabs = (data.creativeTabs)![]>
 <#assign hasMultipleTabs = tabs?size gt 1>
-
-<#--
-  Resolves one repair item to a Java expression that evaluates to an Item.
-  Custom elements are referenced through the generator's own init holders.
-  Tool and armor elements are skipped there because their classes are not
-  registered through the Items holder; they never produce broken references.
--->
-<#function repairItemExpression mappedItem>
-    <#if !mappedItem??>
-        <#return "">
-    </#if>
-    <#if mcItemIsCustom(mappedItem)>
-        <#assign elementName = mcItemRaw(mappedItem)?replace("CUSTOM:", "")>
-        <#assign element = (w.getWorkspace().getModElementByName(elementName))!"">
-        <#if !element?has_content>
-            <#return "">
-        </#if>
-        <#if element.getTypeString() == "tool">
-            <#return package + ".init." + JavaModName + "Tools." + element.getRegistryNameUpper()>
-        <#elseif element.getTypeString() == "block" || element.getTypeString() == "plant">
-            <#return "Item.getItemFromBlock(" + package + ".init." + JavaModName + "Blocks." + element.getRegistryNameUpper() + ")">
-        <#elseif element.getTypeString() == "item">
-            <#return package + ".init." + JavaModName + "Items." + element.getRegistryNameUpper()>
-        <#else>
-            <#return "">
-        </#if>
-    </#if>
-    <#assign mapped = mcItemMapped(mappedItem)>
-    <#if mapped?contains("#")>
-        <#assign mapped = mapped?split("#")[0]>
-    </#if>
-    <#if mapped?starts_with("Blocks.")>
-        <#-- Block mappings denote a Block; repair checks compare Items. -->
-        <#return "Item.getItemFromBlock(" + mapped + ")">
-    </#if>
-    <#return mapped>
-</#function>
 
 <#assign repairExpressions = []>
 <#list (data.repairItems![]) as repairItem>
@@ -95,6 +59,7 @@ import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.EnumHelper;
@@ -218,6 +183,8 @@ public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif 
      * Fish hook owned by this custom rod. Vanilla 1.7.10 removes a hook whose
      * angler does not hold the exact vanilla fishing rod item, so the vanilla
      * update is invoked with a temporary vanilla rod stack on the server side.
+     * The temporary stack keeps the original damage and enchantment data so
+     * the vanilla update still sees Lure and the other rod enchantments.
      * The original stack is restored before control returns to the game.
      */
     public static class FishHook extends EntityFishHook {
@@ -236,7 +203,9 @@ public class ${name}Item extends <#if toolType == "Pickaxe">ItemPickaxe<#elseif 
                 ItemStack held = field_146042_b.getCurrentEquippedItem();
                 if (held != null && held.getItem() instanceof ${name}Item) {
                     int slot = field_146042_b.inventory.currentItem;
-                    field_146042_b.inventory.mainInventory[slot] = new ItemStack(Items.fishing_rod);
+                    ItemStack temporaryRod = new ItemStack(Items.fishing_rod, held.stackSize, held.getItemDamage());
+                    temporaryRod.setTagCompound(held.stackTagCompound == null ? null : (NBTTagCompound) held.stackTagCompound.copy());
+                    field_146042_b.inventory.mainInventory[slot] = temporaryRod;
                     try {
                         super.onUpdate();
                     } finally {

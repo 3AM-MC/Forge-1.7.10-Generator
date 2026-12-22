@@ -55,6 +55,16 @@ public class ${name}GuiMessages {
 		</#if>
 	}
 
+	<#if data.hasButtonEvents() || data.hasSliderEvents() || data.hasSlotEvents()>
+	<#-- The player's open container is the authority for which GUI session may dispatch an event. -->
+	private static boolean isCurrentContainer(EntityPlayer player, int x, int y, int z) {
+		if (player == null || !(player.openContainer instanceof ${package}.client.gui.${name}Gui.ContainerMod))
+			return false;
+		${package}.client.gui.${name}Gui.ContainerMod container = (${package}.client.gui.${name}Gui.ContainerMod) player.openContainer;
+		return container.x == x && container.y == y && container.z == z;
+	}
+	</#if>
+
 	<#if data.hasButtonEvents()>
 	public static void sendButton(int id, int x, int y, int z) {
 		${JavaModName}GUIs.PACKET_HANDLER.sendToServer(new ButtonMessage(id, x, y, z));
@@ -117,6 +127,8 @@ public class ${name}GuiMessages {
 			final EntityPlayerMP player = context.getServerHandler().playerEntity;
 			${JavaModName}GUIs.State.enqueue(player, new Runnable() {
 				@Override public void run() {
+					if (!isCurrentContainer(player, message.x, message.y, message.z))
+						return;
 					handleButton(player, message.id, message.x, message.y, message.z);
 				}
 			});
@@ -136,6 +148,9 @@ public class ${name}GuiMessages {
 		<#assign sliderId = 0>
 		<#list data.getComponentsOfType("Slider") as component>
 		if (id == ${sliderId}) {
+			// Drop malformed or out-of-range values before any procedure can observe them.
+			if (!Double.isFinite(value) || value < ${component.min?c} || value > ${component.max?c})
+				return;
 			<#if hasProcedure(component.whenSliderMoves)>
 			<@procedureOBJToCode component.whenSliderMoves/>
 			</#if>
@@ -182,6 +197,8 @@ public class ${name}GuiMessages {
 			final EntityPlayerMP player = context.getServerHandler().playerEntity;
 			${JavaModName}GUIs.State.enqueue(player, new Runnable() {
 				@Override public void run() {
+					if (!isCurrentContainer(player, message.x, message.y, message.z))
+						return;
 					handleSlider(player, message.id, message.value, message.x, message.y, message.z);
 				}
 			});
@@ -261,6 +278,8 @@ public class ${name}GuiMessages {
 			final EntityPlayerMP player = context.getServerHandler().playerEntity;
 			${JavaModName}GUIs.State.enqueue(player, new Runnable() {
 				@Override public void run() {
+					if (!isCurrentContainer(player, message.x, message.y, message.z))
+						return;
 					handleSlot(player, message.id, message.type, message.meta, message.x, message.y, message.z);
 				}
 			});
