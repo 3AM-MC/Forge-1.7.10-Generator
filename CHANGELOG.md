@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.3-1.0.35.970-beta
+### Fixes
+- Exported mod jars using the Mixin tweaker now also declare that their core plugin contains an FML mod, so Forge 1.7.10 loads the jar once instead of examining it twice.
+- Block-state helpers resolve the declared property names used by state maps and procedures, including namespaced custom properties and numbered properties.
+- Custom multi-state block models render the correct item variant from its metadata, including when the inventory icon does not use the block registry name.
+
 ## 2026.3-1.0.34.967-beta
 ### Changes
 - Block redstone behavior now relies on explicit on/off procedures and declared block state properties; implicit automation and power-state guessing from property names have been removed.
