@@ -107,9 +107,12 @@ public class ${name}BlockEntity extends TileEntity implements IInventory {
 			}
 		}
 		compound.setTag("Items", items);
-		for (String key : extraData.func_150296_c()) {
-			if (!RESERVED_NBT_KEYS.contains(key)) {
-				compound.setTag(key, extraData.getTag(key));
+		for (Object keyObject : extraData.func_150296_c()) {
+			if (keyObject instanceof String) {
+				String key = (String) keyObject;
+				if (!RESERVED_NBT_KEYS.contains(key)) {
+					compound.setTag(key, extraData.getTag(key));
+				}
 			}
 		}
 	}
@@ -126,9 +129,12 @@ public class ${name}BlockEntity extends TileEntity implements IInventory {
 			}
 		}
 		NBTTagCompound restored = new NBTTagCompound();
-		for (String key : compound.func_150296_c()) {
-			if (!RESERVED_NBT_KEYS.contains(key)) {
-				restored.setTag(key, compound.getTag(key));
+		for (Object keyObject : compound.func_150296_c()) {
+			if (keyObject instanceof String) {
+				String key = (String) keyObject;
+				if (!RESERVED_NBT_KEYS.contains(key)) {
+					restored.setTag(key, compound.getTag(key));
+				}
 			}
 		}
 		extraData = restored;

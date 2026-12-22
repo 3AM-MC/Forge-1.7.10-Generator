@@ -108,11 +108,10 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 <#assign hasLuminanceProcedure = hasProcedure(data.luminance)>
-<#if hasProcedure(data.onRightClicked) || ((data.customProperties![])?size gt 0) || hasLuminanceProcedure>
 import net.minecraftforge.common.util.ForgeDirection;
 import ${package}.util.MCBlockState;
-</#if>
-<#if hasProcedure(data.onRightClicked) || hasLuminanceProcedure>
+<#assign hasAnyBlockProcedure = hasProcedure(data.onRightClicked) || hasLuminanceProcedure || hasProcedure(data.onBlockAdded) || hasProcedure(data.onTickUpdate) || hasProcedure(data.onRedstoneOn) || hasProcedure(data.onRedstoneOff)>
+<#if hasAnyBlockProcedure>
 import ${package}.procedures.*;
 </#if>
 
