@@ -8,7 +8,7 @@
     "description": "Forge generator for Minecraft 1.7.10.",
     "author": "LitQA, LinLing",
     "credits": "Thanks Moegirl Deepseek for assistance. Based on the official Fabric-Generator-MCreator project.",
-    "license": "CC BY-NC 4.0",
+    "license": "本项目使用自定义许可 LicenseRef-3AML-1.0，非 OSI 标准开源许可",
     "dependencies": []
   }
 }
