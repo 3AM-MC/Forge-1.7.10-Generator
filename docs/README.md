@@ -420,6 +420,6 @@ plugin-branch-2026.3/
 
 The complete license text is the repository-root [`LICENSE`](../LICENSE),
 which is also bundled as `LICENSE` in the plugin archive. It contains the
-Chinese and English versions of 3AML 1.0. Both language versions are equally
-authentic; the Chinese version prevails in case of inconsistency. Third-party
+English and Chinese versions of 3AML 1.0, in that order. Both language versions
+are equally authentic; the Chinese version prevails in case of inconsistency. Third-party
 notices are listed in [`docs/NOTICE.txt`](NOTICE.txt).
