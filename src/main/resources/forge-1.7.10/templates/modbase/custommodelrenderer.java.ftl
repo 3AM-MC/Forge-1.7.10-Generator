@@ -264,6 +264,13 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         Minecraft mc = Minecraft.getMinecraft();
         Tessellator tessellator = Tessellator.instance;
         int brightness = block.getMixedBrightnessForBlock(world, x, y, z);
+        if (brightness == 0) {
+            // Opaque custom-rendered blocks do not store light at their own position.
+            brightness = world.getLightBrightnessForSkyBlocks(x, y + 1, z, 0);
+            if (brightness == 0) {
+                brightness = world.getLightBrightnessForSkyBlocks(x, y - 1, z, 0);
+            }
+        }
         // Flush already queued atlas geometry before binding standalone textures.
         tessellator.draw();
         Map<TextureRef, List<float[][]>> batches = new LinkedHashMap<TextureRef, List<float[][]>>();

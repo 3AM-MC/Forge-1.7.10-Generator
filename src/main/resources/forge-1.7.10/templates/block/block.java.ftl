@@ -208,7 +208,7 @@ public class ${name}Block extends ${baseClassName} {
     }
 
 </#if>
-<#if renderType == 10>
+<#if renderType == 10 || renderType == 11>
     @SideOnly(Side.CLIENT)
     private IIcon iconBottom;
     @SideOnly(Side.CLIENT)
@@ -270,6 +270,9 @@ public class ${name}Block extends ${baseClassName} {
         <#if hasFixedLuminance>
         setLightLevel(${(fixedLuminance / 15.0)?c}f);
         </#if>
+<#if renderType == 11>
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
+</#if>
 <#if renderType == 12 || renderType == 13>
         setBlockBounds(0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F);
 </#if>
@@ -329,7 +332,7 @@ public class ${name}Block extends ${baseClassName} {
     }
 </#if>
 
-<#if false && renderType == 11>
+<#if renderType == 11>
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister registry) {
@@ -831,6 +834,7 @@ updateRedstoneState(world, x, y, z);
     @Override
     public void onEntityWalking(World worldIn, int x, int y, int z, Entity entity) {
         World world = worldIn;
+        MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
         <@procedureOBJToCode data.onEntityWalksOn/>
     }
     </#if>
