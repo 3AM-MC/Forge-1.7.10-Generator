@@ -250,13 +250,37 @@
         </#if>
     </#if>
     <#if r?starts_with("Blocks.") || r?starts_with("Items.")>
-        <#assign mapped = (generator.map(r, "blocksitems", 0))!"">
-        <#if !mapped?has_content || (mapped == "Items.apple" && r != "Items.APPLE")>
+        <#assign lookup = r>
+        <#assign forcedMeta = "">
+        <#if r?contains("#")>
+            <#assign lookup = r?keep_before("#")>
+            <#assign forcedMeta = r?keep_after("#")>
+        </#if>
+        <#assign mapped = (generator.map(lookup, "blocksitems", 0))!"">
+        <#if !mapped?has_content || (mapped == "Items.apple" && lookup != "Items.APPLE")>
+            <#-- Modern tag files refer to many 1.7.10 blocks through Items.* (torch, lanterns, ...). -->
+            <#if lookup?starts_with("Items.")>
+                <#assign altLookup = "Blocks." + lookup?remove_beginning("Items.")>
+                <#assign mapped = (generator.map(altLookup, "blocksitems", 0))!"">
+                <#if !mapped?has_content || (mapped == "Items.apple" && altLookup != "Blocks.APPLE")>
+                    <#assign mapped = "">
+                </#if>
+            <#else>
+                <#assign mapped = "">
+            </#if>
+        </#if>
+        <#if !mapped?has_content>
             <#return "">
         </#if>
         <#if mapped?contains("#")>
             <#assign parts = mapped?split("#")>
+            <#if forcedMeta?has_content>
+                <#return "new ItemStack(" + parts[0] + ", 1, " + forcedMeta + ")">
+            </#if>
             <#return "new ItemStack(" + parts[0] + ", 1, " + parts[1] + ")">
+        </#if>
+        <#if forcedMeta?has_content>
+            <#return "new ItemStack(" + mapped + ", 1, " + forcedMeta + ")">
         </#if>
         <#return "new ItemStack(" + mapped + ", 1)">
     </#if>

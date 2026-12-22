@@ -270,7 +270,7 @@ public class ${name}Block extends ${baseClassName} {
         <#if hasFixedLuminance>
         setLightLevel(${(fixedLuminance / 15.0)?c}f);
         </#if>
-<#if renderType == 11>
+<#if renderType == 11 && blockBase == "Slab">
         setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
 </#if>
 <#if renderType == 12 || renderType == 13>
@@ -332,7 +332,7 @@ public class ${name}Block extends ${baseClassName} {
     }
 </#if>
 
-<#if renderType == 11>
+<#if renderType == 11 && blockBase == "Slab">
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister registry) {
