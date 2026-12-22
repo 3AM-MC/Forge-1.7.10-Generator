@@ -72,6 +72,14 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
 <#list (types.blocks![]) as block>
 <#assign blockId = modid + "." + block.getModElement().getRegistryName()>
 <#assign blockField = package + ".init." + JavaModName + "Blocks." + block.getModElement().getRegistryNameUpper()>
+<#assign hasStateModel = false>
+<#if (block.getStateCombinations()![])?size gt 0>
+<#list block.getStateCombinations() as state>
+<#if (state.renderType!0) == 2>
+<#assign hasStateModel = true>
+</#if>
+</#list>
+</#if>
 <#if renderTypeId(block) == 2>
 <#assign modelRaw = block.customModelName!"">
 <#assign modelName = modelRaw?split(":")[0]>
@@ -80,6 +88,9 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(net.minecraft.item.Item.getItemFromBlock(${blockField}), ITEM_RENDERER);
 <#elseif renderTypeId(block) == 12>
         addDefaultCross("${blockId}", blockTex("${block.texture.format("%s:%s")}"));
+</#if>
+<#if renderTypeId(block) != 2 && hasStateModel>
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(net.minecraft.item.Item.getItemFromBlock(${blockField}), ITEM_RENDERER);
 </#if>
 <#if (block.getStateCombinations()![])?size gt 0>
 <#-- State-aware block models: each explicit state is encoded with the same
@@ -177,6 +188,17 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             entry = ITEM_MODELS.get(name.substring(5));
         }
         if (entry == null) {
+            // A block item is rendered from the same metadata-selected state
+            // variant that the world renderer uses. Item damage is the block
+            // metadata in 1.7.10, so different metadata values must not all
+            // fall back to the block's default model.
+            Block block = Block.getBlockFromItem(stack.getItem());
+            if (block != null && block != net.minecraft.init.Blocks.air) {
+                Variant variant = findVariant(block, stack.getItemDamage());
+                if (variant != null && variant.renderType == 2 && variant.model != null) {
+                    return variant.model;
+                }
+            }
             entry = MODELS.get(name);
             if (entry == null && name.startsWith("tile.")) {
                 entry = MODELS.get(name.substring(5));

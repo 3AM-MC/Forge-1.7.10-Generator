@@ -172,6 +172,43 @@ public final class MCBlockState {
         SCHEMAS.put(blockClass, schema);
     }
 
+    /**
+     * Property names reach the runtime through two MCreator spellings: the
+     * schema/state-map spelling (for example "CUSTOM:eaten", "LIT", "AGE_7")
+     * and the procedure spelling (for example "eaten", "lit", "age"). They
+     * identify the same declared property, so lookups accept both without
+     * changing the schema or the metadata layout. Exact names always win;
+     * this only aliases names that would otherwise never resolve at all.
+     */
+    private static String canonicalPropertyName(String name) {
+        if (name == null) {
+            return "";
+        }
+        String canonical = name.trim();
+        if (canonical.regionMatches(true, 0, "CUSTOM:", 0, 7)) {
+            canonical = canonical.substring(7);
+        }
+        return canonical.toLowerCase(Locale.ENGLISH);
+    }
+
+    private static String legacyPropertyName(String name) {
+        String canonical = canonicalPropertyName(name);
+        int underscore = canonical.lastIndexOf('_');
+        if (underscore > 0 && underscore + 1 < canonical.length()) {
+            boolean numericSuffix = true;
+            for (int i = underscore + 1; i < canonical.length(); i++) {
+                if (!Character.isDigit(canonical.charAt(i))) {
+                    numericSuffix = false;
+                    break;
+                }
+            }
+            if (numericSuffix) {
+                return canonical.substring(0, underscore);
+            }
+        }
+        return canonical;
+    }
+
     private static Property findProperty(Block block, String name) {
         if (block == null || name == null) {
             return null;
@@ -180,12 +217,22 @@ public final class MCBlockState {
         if (schema == null) {
             return null;
         }
+        Property canonicalMatch = null;
+        Property legacyMatch = null;
+        String canonical = canonicalPropertyName(name);
+        String legacy = legacyPropertyName(name);
         for (Property property : schema.properties) {
             if (property.name.equals(name)) {
                 return property;
             }
+            if (canonicalMatch == null && canonicalPropertyName(property.name).equals(canonical)) {
+                canonicalMatch = property;
+            }
+            if (legacyMatch == null && legacyPropertyName(property.name).equals(legacy)) {
+                legacyMatch = property;
+            }
         }
-        return null;
+        return canonicalMatch != null ? canonicalMatch : legacyMatch;
     }
 
     public static boolean hasProperty(Block block, String name) {
