@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.3-1.0.27.917-beta
+### Fixes
+Fixed 2 bug(s).
+- Generated block classes could fail to compile because ForgeDirection or block-procedure support types were not imported for rotation, lighting, activation and redstone callbacks.
+- Generated tile entity classes could fail to compile because extra NBT keys were read as plain objects instead of strings.
+
 ## 2026.3-1.0.26.915-beta
 ### New Content
 - Generated tile entities now keep procedure-managed custom NBT data alongside their inventories.
