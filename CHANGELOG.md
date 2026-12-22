@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.3-1.0.30.927-beta
+### Fixes
+Fixed 4 bug(s).
+- Half slabs could render as full cubes or lose their inventory icons.
+- Opaque custom-rendered blocks could appear black outdoors because their sampled light brightness was zero.
+- Inventory routines could fail to detect empty slots when comparing a stack with air, preventing automatic crafting outputs and similar item transfers.
+- Farmland walk-on procedures failed to compile because the block state variable was not declared.
+
 ## 2026.3-1.0.29.924-beta
 ### Fixes
 Fixed 3 bug(s).
