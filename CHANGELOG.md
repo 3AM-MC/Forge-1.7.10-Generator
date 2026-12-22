@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.3-1.0.28.922-beta
+### Fixes
+Fixed 6 bug(s).
+- Converted full-cube blocks could render as slabs because their render type was interpreted as a slab.
+- Crop blocks could render and appear in inventories as full cubes.
+- Blocks with placement conditions, destruction procedures or walk-on procedures did not invoke those procedures.
+- State-dependent lantern blocks could lose their facing property and fail to select the placed floor, ceiling or wall model.
+- Rotated block models and blocks using front/side or pillar textures did not follow their facing or axis.
+- Block tag checks and block equality checks could reject blocks whose metadata was non-zero, preventing tagged crop and machine interactions.
+
 ## 2026.3-1.0.27.917-beta
 ### Fixes
 Fixed 2 bug(s).
