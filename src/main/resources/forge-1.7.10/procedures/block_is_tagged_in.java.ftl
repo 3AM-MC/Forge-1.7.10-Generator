@@ -34,7 +34,7 @@
                     stackBlock = itemBlock;
                 }
             }
-            if (stackBlock == block && (stack.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE || stack.getItemDamage() == meta)) {
+            if (stackBlock == block && (stack.getItem() instanceof net.minecraft.item.ItemBlock || stack.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE || stack.getItemDamage() == meta)) {
                 return true;
             }
         }

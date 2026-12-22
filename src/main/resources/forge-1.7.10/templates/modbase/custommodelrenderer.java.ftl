@@ -31,6 +31,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.IItemRenderer;
+import ${package}.util.MCBlockState;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -203,6 +204,14 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             return null;
         }
         int meta = metadata & 15;
+        // Directional wall models ignore yaw in the state key: the renderer
+        // rotates the selected model according to the actual facing.
+        if (MCBlockState.hasProperty(block, "facing") && !MCBlockState.hasProperty(block, "type")) {
+            String _facing = MCBlockState.getEnumProperty(new MCBlockState(block, meta), "facing");
+            if ("north".equals(_facing) || "south".equals(_facing) || "west".equals(_facing) || "east".equals(_facing)) {
+                meta = MCBlockState.setProperty(block, meta, "facing", "north");
+            }
+        }
         Variant exact = variants.get(meta);
         if (exact != null) {
             return exact;
@@ -273,13 +282,35 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                     quads = new ArrayList<float[][]>();
                     batches.put(texture, quads);
                 }
-                float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z, data.textureWidth, data.textureHeight);
+        float[][] quad = buildQuad(box, faceEntry.getKey(), face, texture, x, y, z, data.textureWidth, data.textureHeight);
                 if (quad != null) {
                     quads.add(quad);
                 }
             }
         }
         GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glPushMatrix();
+        String _rotation = "";
+        if (MCBlockState.hasProperty(block, "facing")) {
+            _rotation = MCBlockState.getEnumProperty(new MCBlockState(block, metadata), "facing");
+        } else if (MCBlockState.hasProperty(block, "axis")) {
+            _rotation = MCBlockState.getEnumProperty(new MCBlockState(block, metadata), "axis");
+        }
+        if ("east".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("south".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("west".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("up".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("down".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("x".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(-90.0F, 0.0F, 0.0F, 1.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        } else if ("z".equals(_rotation)) {
+            GL11.glTranslatef(x + 0.5F, y + 0.5F, z + 0.5F); GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F); GL11.glTranslatef(-x - 0.5F, -y - 0.5F, -z - 0.5F);
+        }
         for (Map.Entry<TextureRef, List<float[][]>> batch : batches.entrySet()) {
             batch.getKey().updateAnimation();
             mc.renderEngine.bindTexture(batch.getKey().location);
@@ -296,6 +327,7 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             tessellator.draw();
         }
+        GL11.glPopMatrix();
         GL11.glEnable(GL11.GL_CULL_FACE);
         mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture);
         tessellator.startDrawingQuads();
@@ -728,7 +760,12 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             Minecraft mc = Minecraft.getMinecraft();
             Tessellator tessellator = Tessellator.instance;
+            boolean _wasDrawing = tessellator.isDrawing;
+            if (_wasDrawing) {
+                tessellator.draw();
+            }
             GL11.glPushMatrix();
+            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -748,8 +785,11 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
                 }
                 tessellator.draw();
             }
-            GL11.glEnable(GL11.GL_CULL_FACE);
+            GL11.glPopAttrib();
             GL11.glPopMatrix();
+            if (_wasDrawing) {
+                tessellator.startDrawingQuads();
+            }
         }
     }
 }

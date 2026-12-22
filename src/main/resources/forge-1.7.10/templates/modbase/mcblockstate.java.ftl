@@ -154,6 +154,26 @@ public final class MCBlockState {
         if (blockClass == null || definitions == null) {
             return;
         }
+        boolean hasFacing = false;
+        boolean hasDirectionalType = false;
+        for (String[] definition : definitions) {
+            if (definition == null || definition.length < 3 || definition[0].charAt(0) != 'E') {
+                continue;
+            }
+            String _name = normalize(definition[1]);
+            if ("facing".equals(_name)) {
+                hasFacing = true;
+            } else if ("type".equals(_name)) {
+                boolean floor = false, ceiling = false, wall = false;
+                for (int i = 2; i < definition.length; i++) {
+                    String _v = normalize(definition[i]);
+                    floor |= "floor".equals(_v);
+                    ceiling |= "ceiling".equals(_v);
+                    wall |= "wall".equals(_v);
+                }
+                hasDirectionalType = floor && ceiling && wall;
+            }
+        }
         Schema schema = new Schema();
         int offset = 0;
         for (String[] definition : definitions) {
@@ -163,6 +183,12 @@ public final class MCBlockState {
             Property property = new Property();
             property.kind = definition[0].charAt(0);
             property.name = definition[1];
+            // Lantern placement types are fully determined by the facing side
+            // (up = floor, down = ceiling, any horizontal side = wall).  Do
+            // not spend metadata bits on a redundant derived property.
+            if (hasFacing && hasDirectionalType && property.kind == 'E' && "type".equals(normalize(property.name))) {
+                continue;
+            }
             if (property.kind == 'B') {
                 property.width = 1;
             } else if (property.kind == 'E') {
@@ -235,6 +261,11 @@ public final class MCBlockState {
             Property property = findProperty(block, name);
             if (property != null) {
                 mask |= property.mask() << property.offset;
+            } else if ("type".equals(normalize(name))) {
+                Property facing = findProperty(block, "facing");
+                if (facing != null) {
+                    mask |= facing.mask() << facing.offset;
+                }
             }
         }
         return mask;
@@ -280,6 +311,15 @@ public final class MCBlockState {
         } else if ("axis".equals(wanted)) {
             int axisMeta = state.meta & 12;
             return axisMeta == 4 ? "x" : (axisMeta == 8 ? "z" : "y");
+        } else if ("type".equals(wanted) && findProperty(state.block, "facing") != null) {
+            String facing = getEnumProperty(state, "facing");
+            if ("down".equalsIgnoreCase(facing)) {
+                return "ceiling";
+            }
+            if ("up".equalsIgnoreCase(facing)) {
+                return "floor";
+            }
+            return "wall";
         }
         if (state.variant != null) {
             return state.variant;
@@ -366,6 +406,18 @@ public final class MCBlockState {
                 return new MCBlockState(state.block, next, match);
             }
             return new MCBlockState(state.block, state.meta, value);
+        }
+        if ("type".equals(normalize(property)) && findProperty(state.block, "facing") != null && value != null) {
+            String _normalized = normalize(value);
+            if ("floor".equals(_normalized)) {
+                return withEnumProperty(state, "facing", "up");
+            }
+            if ("ceiling".equals(_normalized)) {
+                return withEnumProperty(state, "facing", "down");
+            }
+            if ("wall".equals(_normalized)) {
+                return withEnumProperty(state, "facing", "north");
+            }
         }
         int parsed = metaForEnumValue(value);
         int next = parsed >= 0 ? parsed : state.meta;

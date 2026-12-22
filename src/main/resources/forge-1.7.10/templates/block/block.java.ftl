@@ -110,7 +110,7 @@ import net.minecraft.world.World;
 <#assign hasLuminanceProcedure = hasProcedure(data.luminance)>
 import net.minecraftforge.common.util.ForgeDirection;
 import ${package}.util.MCBlockState;
-<#assign hasAnyBlockProcedure = hasProcedure(data.onRightClicked) || hasLuminanceProcedure || hasProcedure(data.onBlockAdded) || hasProcedure(data.onTickUpdate) || hasProcedure(data.onRedstoneOn) || hasProcedure(data.onRedstoneOff)>
+<#assign hasAnyBlockProcedure = hasProcedure(data.onRightClicked) || hasLuminanceProcedure || hasProcedure(data.onBlockAdded) || hasProcedure(data.onTickUpdate) || hasProcedure(data.onRedstoneOn) || hasProcedure(data.onRedstoneOff) || hasProcedure(data.placingCondition) || hasProcedure(data.onDestroyedByPlayer) || hasProcedure(data.onEntityWalksOn)>
 <#if hasAnyBlockProcedure>
 import ${package}.procedures.*;
 </#if>
@@ -208,21 +208,19 @@ public class ${name}Block extends ${baseClassName} {
     }
 
 </#if>
-<#if renderType == 10 || renderType == 11>
+<#if renderType == 10>
     @SideOnly(Side.CLIENT)
     private IIcon iconBottom;
     @SideOnly(Side.CLIENT)
     private IIcon iconTop;
     @SideOnly(Side.CLIENT)
     private IIcon iconFront;
-<#if renderType == 10>
     @SideOnly(Side.CLIENT)
     private IIcon iconBack;
     @SideOnly(Side.CLIENT)
     private IIcon iconRight;
     @SideOnly(Side.CLIENT)
     private IIcon iconLeft;
-</#if>
 </#if>
 
     public ${name}Block() {
@@ -272,10 +270,7 @@ public class ${name}Block extends ${baseClassName} {
         <#if hasFixedLuminance>
         setLightLevel(${(fixedLuminance / 15.0)?c}f);
         </#if>
-<#if renderType == 11>
-        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.5F, 1.0F);
-</#if>
-<#if renderType == 12>
+<#if renderType == 12 || renderType == 13>
         setBlockBounds(0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F);
 </#if>
     }
@@ -301,6 +296,28 @@ public class ${name}Block extends ${baseClassName} {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(int side, int metadata) {
+<#if rotationProperty == "facing">
+        String _facing = MCBlockState.getEnumProperty(new MCBlockState(this, metadata), "facing");
+        int _facingIndex = "east".equals(_facing) ? 1 : ("south".equals(_facing) ? 2 : ("west".equals(_facing) ? 3 : ("north".equals(_facing) ? 0 : -1)));
+        if (_facingIndex >= 0 && side >= 2) {
+            int _relative = side == 2 ? 0 : (side == 5 ? 1 : (side == 3 ? 2 : 3));
+            switch ((_relative - _facingIndex + 4) % 4) {
+                case 0: return this.iconFront;
+                case 1: return this.iconLeft;
+                case 2: return this.iconBack;
+                default: return this.iconRight;
+            }
+        }
+<#elseif rotationProperty == "axis">
+        String _axis = MCBlockState.getEnumProperty(new MCBlockState(this, metadata), "axis");
+        if ("x".equals(_axis)) {
+            if (side == 4 || side == 5) return this.iconTop;
+            return side == 0 || side == 1 ? this.iconFront : this.iconFront;
+        } else if ("z".equals(_axis)) {
+            if (side == 2 || side == 3) return this.iconTop;
+            return this.iconFront;
+        }
+</#if>
         switch (side) {
             case 0: return this.iconBottom;
             case 1: return this.iconTop;
@@ -312,7 +329,7 @@ public class ${name}Block extends ${baseClassName} {
     }
 </#if>
 
-<#if renderType == 11>
+<#if false && renderType == 11>
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister registry) {
@@ -470,7 +487,7 @@ updateRedstoneState(world, x, y, z);
     }
 </#if>
 
-<#if renderType == 12>
+<#if renderType == 12 || renderType == 13>
     @Override
     public boolean isOpaqueCube() {
         return false;
@@ -755,7 +772,7 @@ updateRedstoneState(world, x, y, z);
     }
     </#if>
 
-    <#if hasRedstoneHandlers && renderType != 11>
+<#if hasRedstoneHandlers>
     @Override
     public void onNeighborBlockChange(World worldIn, int x, int y, int z, Block neighbor) {
         super.onNeighborBlockChange(worldIn, x, y, z, neighbor);
@@ -789,6 +806,31 @@ updateRedstoneState(world, x, y, z);
         MCBlockState blockstate = new MCBlockState(this, worldIn.getBlockMetadata(x, y, z));
         int _light = (int) (<@procedureToRetvalCode name=data.luminance.getName() dependencies=data.luminance.getDependencies(generator.getWorkspace()) customVals={"blockstate": "blockstate", "world": "((worldIn instanceof World) ? (World) worldIn : null)", "x": "x", "y": "y", "z": "z"} />);
         return _light < 0 ? 0 : (_light > 15 ? 15 : _light);
+    }
+    </#if>
+
+    <#if hasProcedure(data.placingCondition)>
+    @Override
+    public boolean canPlaceBlockAt(World worldIn, int x, int y, int z) {
+        Object _allow = <@procedureToRetvalCode name=data.placingCondition.getName() dependencies=data.placingCondition.getDependencies(generator.getWorkspace()) customVals={"world": "worldIn", "x": "x", "y": "y", "z": "z"} />;
+        return !(_allow instanceof Boolean) || ((Boolean) _allow).booleanValue();
+    }
+    </#if>
+
+    <#if hasProcedure(data.onDestroyedByPlayer)>
+    @Override
+    public boolean onDestroyedByPlayer(World worldIn, int x, int y, int z, int metadata, EntityPlayer player) {
+        Object _result = <@procedureToRetvalCode name=data.onDestroyedByPlayer.getName() dependencies=data.onDestroyedByPlayer.getDependencies(generator.getWorkspace()) customVals={"world": "worldIn", "x": "x", "y": "y", "z": "z", "entity": "player", "blockstate": "new MCBlockState(this, metadata)"} />;
+        return !(_result instanceof Boolean) || ((Boolean) _result).booleanValue();
+    }
+    </#if>
+
+    <#if hasProcedure(data.onEntityWalksOn)>
+    @Override
+    public void onEntityWalking(World worldIn, int x, int y, int z, Entity entity) {
+        World world = worldIn;
+        <#assign _walkVals = {"world": "worldIn", "x": "x", "y": "y", "z": "z", "entity": "entity"}>
+        <@procedureOBJToCode data.onEntityWalksOn customVals=_walkVals />
     }
     </#if>
 }
