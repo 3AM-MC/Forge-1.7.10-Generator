@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.3-1.0.29.924-beta
+### Fixes
+Fixed 3 bug(s).
+- Blocks with walk-on procedures could fail regeneration or fail to compile.
+- Blocks with destroyed-by-player procedures failed to compile because the callback did not exist in Forge 1.7.10 and could not call void procedures.
+- Custom item models could fail to compile because the generated renderer accessed a private tessellator field.
+
 ## 2026.3-1.0.28.922-beta
 ### Fixes
 Fixed 6 bug(s).
