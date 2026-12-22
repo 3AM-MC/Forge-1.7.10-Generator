@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.3-1.0.31.929-beta
+### Fixes
+Fixed 2 bug(s).
+- Full blocks that use the slab render type could be regenerated as slabs with duplicate neighbor updates, causing slab rendering and compile errors.
+- Item tag checks used by right-click procedures could reject mapped block items and metadata variants such as torches and tall grass.
+
 ## 2026.3-1.0.30.927-beta
 ### Fixes
 Fixed 4 bug(s).
