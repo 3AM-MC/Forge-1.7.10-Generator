@@ -760,10 +760,6 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             Minecraft mc = Minecraft.getMinecraft();
             Tessellator tessellator = Tessellator.instance;
-            boolean _wasDrawing = tessellator.isDrawing;
-            if (_wasDrawing) {
-                tessellator.draw();
-            }
             GL11.glPushMatrix();
             GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDisable(GL11.GL_CULL_FACE);
@@ -787,9 +783,6 @@ public class CustomModelRenderer implements ISimpleBlockRenderingHandler {
             }
             GL11.glPopAttrib();
             GL11.glPopMatrix();
-            if (_wasDrawing) {
-                tessellator.startDrawingQuads();
-            }
         }
     }
 }

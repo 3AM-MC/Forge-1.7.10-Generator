@@ -819,9 +819,11 @@ updateRedstoneState(world, x, y, z);
 
     <#if hasProcedure(data.onDestroyedByPlayer)>
     @Override
-    public boolean onDestroyedByPlayer(World worldIn, int x, int y, int z, int metadata, EntityPlayer player) {
-        Object _result = <@procedureToRetvalCode name=data.onDestroyedByPlayer.getName() dependencies=data.onDestroyedByPlayer.getDependencies(generator.getWorkspace()) customVals={"world": "worldIn", "x": "x", "y": "y", "z": "z", "entity": "player", "blockstate": "new MCBlockState(this, metadata)"} />;
-        return !(_result instanceof Boolean) || ((Boolean) _result).booleanValue();
+    public void onBlockHarvested(World worldIn, int x, int y, int z, int metadata, EntityPlayer player) {
+        World world = worldIn;
+        MCBlockState blockstate = new MCBlockState(this, metadata);
+        Entity entity = player;
+        <@procedureOBJToCode data.onDestroyedByPlayer/>
     }
     </#if>
 
@@ -829,8 +831,7 @@ updateRedstoneState(world, x, y, z);
     @Override
     public void onEntityWalking(World worldIn, int x, int y, int z, Entity entity) {
         World world = worldIn;
-        <#assign _walkVals = {"world": "worldIn", "x": "x", "y": "y", "z": "z", "entity": "entity"}>
-        <@procedureOBJToCode data.onEntityWalksOn customVals=_walkVals />
+        <@procedureOBJToCode data.onEntityWalksOn/>
     }
     </#if>
 }
