@@ -1,435 +1,97 @@
-<img width="1000" alt="forge generator banner 1 7 10" src="https://github.com/user-attachments/assets/feacbe29-0fc8-4242-ac07-9a3894e1339b" />
+<img width="1000" alt="Forge 1.7.10 Generator banner" src="https://github.com/user-attachments/assets/feacbe29-0fc8-4242-ac07-9a3894e1339b" />
 
 # Forge 1.7.10 Generator for MCreator 2026.3
 
-MCreator generator plugin for Minecraft Forge 1.7.10, targeting MCreator 2026.3
-stable build `2026.3.48716`. The plugin declares support for the complete
-`2026.3.x` line.
+A generator plugin that adds Minecraft Forge 1.7.10 mod development to
+MCreator 2026.3. It targets MCreator 2026.3 stable build `2026.3.48716` and is
+compatible with the `2026.3.x` line.
 
-| Property | Value |
+See the [Feature Support Matrix](SUPPORT-MATRIX.md) for supported element types,
+procedures, triggers, world generation and known limitations. The matrix is the
+authoritative description of what the generator implements and what it omits.
+
+## Versions
+
+| Item | Value |
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
 | Plugin version | `2026.3-1.0.35.970-beta` |
+| MCreator | `2026.3.48716`, compatible with `2026.3.x` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
-| MCP mappings | channel `stable`, version `12` |
-| Gradle for generated mods | Gradle 9.9.3 + RetroFuturaGradle 2.0.6 |
-| Java for generated Gradle / MCreator | 25 (bundled MCreator JDK) |
-| Java for plugin source build | 25 (Gradle 9.9.3 toolchain) |
-| Java toolchain for the mod | 8 |
-| License | Custom license `LicenseRef-3AML-1.0` (not an OSI-approved open source license); see [LICENSE](../LICENSE) |
+| MCP mappings | `stable` / `12` |
+| Generated mod build chain | Gradle `9.9.3` + RetroFuturaGradle `2.0.6` |
+| Generated mod Java target | Java `8` |
+| Generator source build Java | Java `25` |
 
-The generator is published at `status: dev`. Supported element coverage:
-
-- generator foundation, base mod class, `mcmod.info` and localization files;
-- items, including food fields (nutrition, saturation, meat, always edible);
-- creative tabs with custom icons and optional search bars;
-- full-cube blocks with material, per-face textures (separate top, bottom,
-  front, back, left and right icons), hardness, resistance, step sound,
-  creative tabs, harvest tool and level, light opacity and unbreakable
-  option;
-- block elements using custom Blockbench-style JSON models (`renderType` 2),
-  generated as a client-side `ISimpleBlockRenderingHandler` that loads the
-  exported model geometry and texture map, renders state-dependent models and
-  textures from block metadata, selects the matching state model for a block
-  item from its metadata in the inventory and when held, and supplies
-  JSON-model icons for items whose inventory model is configured directly;
-- tools (pickaxe, axe, shovel, hoe, sword, shears, fishing rod, shield) with
-  their material statistics, durability, repair items, rarity and creative
-  tabs;
-- armor sets, where every enabled helmet, chestplate, leggings and boots piece
-  is registered on its own with armor values, durability multiplier,
-  enchantability, repair items, rarity and an armor layer texture path;
-  converted Java helmet models and custom helmet textures are supported for
-  the helmet slot;
-- plants (normal, sapling, growable and two-block double plants) with a
-  placement ground rule, optional drops, experience, flammability and separate
-  top and bottom textures for double plants;
-- fluids with a `BlockFluidClassic` block, an optional bucket and fill handler,
-  and configurable density, viscosity, temperature, luminosity and flow rate;
-- enchantments with level range, weight, treasure and villager-trade flags,
-  supported item predicates or slots and an incompatibility list;
-- potion effects with liquid colour, harmful flag, instant flag, maximum level
-  and optional inventory HUD icon;
-- crafting recipes (shaped and shapeless), smelting and furnace-based variants
-  of blasting, smoking and campfire cooking, plus shapeless stand-ins for stone
-  cutting and smithing;
-- block and item mappings covering the full Minecraft 1.7.10 block and item
-  sets, including metadata variants and the custom element types above.
-- procedure elements with 478 procedure blocks, 52 event triggers, local and
-  global variable helpers, control flow, math, world/block/entity/item/player
-  queries and actions (see the procedure notes below for the remaining gaps);
-- biomes and dimensions (normal, void, Nether-like and End-like providers,
-  portal blocks, portal igniters and teleporters), plus world generation
-  features and structure templates;
-- living entities, projectiles and special entities (boats), including their
-  renderers, AI task templates, attributes, spawn eggs/spawn lists and
-  entity texture folder;
-- GUIs with generated container screens and handlers, including block
-  inventories, slot layout handling and GUI procedure blocks;
-- commands, server-load procedures, loot tables and loot-table imports;
-- the additional 2026.3 element types: achievements, custom code, game rules,
-  item extensions and fuels, key bindings, overlays, particles, potions,
-  villager professions and villager trades; key binding triggers listen to
-  raw keyboard events instead of registering conflicting 1.7.10 key bindings;
-- SpongePowered Mixin 0.7.11 support: the generated workspace embeds and
-  relocates Mixin, writes a deobfuscation refmap and registers the Mixin
-  tweaker and config in the development and reobfuscated jars. Exported jars
-  also declare `FMLCorePluginContainsFMLMod` so Forge loads a mod that uses
-  the Mixin tweaker once instead of discovering it twice. The generated
-  Nether-biome override uses a Mixin generated by this plugin.
-
-The generator provides 33 mod element definitions. Some element types whose
-schema spans many optional features (entities, biomes, dimensions, GUIs and
-world generation) have not been exercised with every possible combination of
-fields; review the generated source before using them in a large mod.
-
-## Element notes
-
-- **Plants**: normal, sapling and growable plants are single cross-shaped
-  blocks; `sapling` plants grow into a vanilla oak tree. `double` plants are
-  two blocks tall: the lower half uses the bottom texture (or the top texture
-  when the bottom texture is empty) and the upper half uses the top texture.
-- **Shields** are durable items whose right-click use raises the shield and
-  blocks damage through the Forge 1.7.10 item use action.
-- **Fishing rods** use the configured item texture for both the idle and the
-  cast icon. Casting spawns a hook owned by the custom rod; the line stays out
-  until the next right-click reels it in.
-- **Fluids**: an optional bucket uses the configured bucket texture, or the
-  vanilla empty bucket texture when no custom bucket texture is set.
-- **Recipes**: brewing is skipped because Forge 1.7.10 has no data-driven
-  brewing registry. Recipe groups, recipe book categories and custom cooking
-  times do not exist in 1.7.10 and are hidden.
-- **Tags**: workspace `ITEMS` and `BLOCKS` tag elements are compiled into Forge
-  `OreDictionary` registrations by the generated
-  `<JavaModName>OreDictionary` helper. Nested tag references are flattened,
-  common vanilla/Forge tag names map to conventional 1.7.10 ore-dictionary
-  names, and the generated `getOres(String)` helper resolves both the original
-  tag and its ore-dictionary name. Recipes using `TAG:` ingredients are
-  registered as `ShapedOreRecipe`/`ShapelessOreRecipe`, while furnace-based
-  recipes, stone cutting and smithing expand each tag input to its registered
-  item stacks.
-- **Potion effects** are plain `Potion` instances registered in the vanilla
-  potion table; the effect components and attribute modifiers of 2026.3 are
-  not generated.
-- **Commands** are registered through `FMLServerStartingEvent`; command
-  executor classes are generated only for command elements that define their
-  handler.
-- **Block inventories and GUIs** rely on the unconditional `@Mod.Instance`
-  field and guarded `<JavaModName>GUIs.init()` calls generated in the mod
-  class. Tile-entity blocks and containers emit their registration hooks from
-  the block initializer.
-- **Biomes and dimensions** are registered during pre-initialization, biomes
-  before dimensions. A Nether-biome override is applied by a generated
-  `World#getBiomeGenForCoords` Mixin. `spawnInCaves` is not supported in
-  1.7.10.
-- **Entities**: living entities provide configurable attributes, AI task
-  templates, spawn placement, drops and renderers; projectiles extend vanilla
-  throwable/arrow types; special entities cover the boat variants. Their
-  helpers are generated only when the corresponding element types are used.
-- **Custom code** elements create an editable class whose `init()` is called
-  on the Forge and FML buses; regenerating a workspace overwrites generated
-  code unless the element is made code-locked, so keep authoritative edits in
-  the element editor or lock the element.
-- **Advancements/achievements** are limited to manual unlocking through the
-  generated helper; automatic vanilla advancement triggers and criteria trees
-  are not available in 1.7.10.
-- **Potions** support drinkable potion items built from registered potion
-  effects; splash potions and lingering/area effects are not generated.
-- Fields that have no Forge 1.7.10 equivalent are hidden in the element
-  editors, so the generator never silently drops a configured behaviour.
-
-## Why the build chain uses RetroFuturaGradle
-
-MCreator 2026.3 is built with Java 25. Its Gradle synchronization action
-(`net.mcreator.gradle.GradleSyncBuildAction`) is a Java 25 class file (major
-version 69). Legacy Gradle versions used by ForgeGradle 1.2 (Gradle 4.4.1)
-cannot parse or load this class, so a 1.7.10 workspace on the historical
-ForgeGradle 1.2 chain fails during synchronization. ForgeGradle 1.2 also
-resolves its artifacts from a build host that no longer answers.
-
-The generated mod therefore uses **RetroFuturaGradle 2.0.6** on **Gradle
-9.9.3**. Gradle 9.9.3 runs on MCreator's Java 25 runtime and can host MCreator's
-synchronization action, while RetroFuturaGradle keeps the 1.7.10 build
-semantics (MCP `stable`/`12`) and compiles and runs the mod with a **Java 8
-toolchain**, so generated code stays Java 8 compatible. The one-time
-decompilation step needs a Java 17 toolchain.
-
-No MCreator "Java home override" to a JDK 8 is required. Leave the Gradle JVM at
-MCreator's bundled JDK, or any JDK supported by Gradle 9.9.3.
-
-## Requirements
-
-1. **MCreator 2026.3 stable build `2026.3.48716`** or any later `2026.3.x`
-   build. The plugin lists both the exact target build and the `2026.3.x` major
-   version.
-2. **JDK 25 toolchain** to compile the plugin. Gradle 9.9.3 itself can run on
-   JDK 21+.
-3. **A Java 8 toolchain** for compiling and running the generated 1.7.10 mod.
-   Gradle detects a local JDK 8; if none is found, the Foojay toolchain resolver
-   configured in the generated `settings.gradle` provisions one into the Gradle
-   user home.
-4. **Gradle 9.9.3** from the official `services.gradle.org` distribution. The
-   wrapper downloads it on first use. Where that host is unreachable, the
-   network profile described below redirects dependencies, not the distribution.
+The generated mods use RetroFuturaGradle because the historical ForgeGradle
+1.2 toolchain cannot run on the Java 25 runtime bundled with MCreator 2026.3.
+The Gradle wrapper and MCreator's Gradle JVM may use Java 17 or newer; a Java 8
+toolchain is used to compile and run the generated 1.7.10 mod. A Java 17
+toolchain is additionally needed for RetroFuturaGradle's one-time
+decompilation step. Missing toolchains are provisioned through the Foojay
+resolver configured by the generated workspace.
 
 ## Build the plugin
 
-```bat
-gradlew.bat check jar -g "caches/gradle-user-home"
-```
-
-`check` runs the generator validator and the template render smoke test before
-`jar` packages the archive. The archive is written to:
-
-```text
-build/dist/generator-forge-1.7.10.zip
-```
-
-Run only the static generator validation with:
+Requirements: JDK 25 and network access to Maven repositories and the Gradle
+distribution service.
 
 ```bat
-gradlew.bat validateGenerator -g "caches/gradle-user-home"
+gradlew.bat check jar
 ```
+
+`check` runs the static generator validator and the template render smoke test.
+The archive is written to `build/dist/generator-forge-1.7.10.zip`. To run only
+the static validation use `gradlew.bat validateGenerator`.
 
 ## Install
 
-The build does not copy the archive anywhere. Copy
-`build/dist/generator-forge-1.7.10.zip` into the MCreator plugins folder and
-restart MCreator:
+Copy `build/dist/generator-forge-1.7.10.zip` into the MCreator plugins folder
+and restart MCreator:
 
 ```text
-{apps_root}/{mcreator_app_folder}/plugins/{plugin_id}.zip
+{mcreator_root}/plugins/generator-forge-1.7.10.zip
 ```
 
-## Create a workspace
+No other files from this repository are needed at runtime.
 
-1. Create a new MCreator workspace and select the **Forge for 1.7.10
-   (10.13.4.1614)** generator.
-2. Keep MCreator's Gradle Java home at the default bundled JDK. Gradle 9.9.3
-   requires Java 17+; the Java 8 toolchain is handled by
-   Gradle/RetroFuturaGradle.
-3. Build the generated project with MCreator, or from the workspace folder with
-   `gradlew.bat build`.
+## Create and build a workspace
 
-A workspace created with an earlier plugin build must be recreated, or its
-`build.gradle`, `settings.gradle`, `gradle.properties` and `gradle/wrapper`
-files replaced with the current workspace base.
+1. In MCreator, create a new workspace and select **Forge for 1.7.10
+   (10.13.4.1614)**.
+2. Keep MCreator's Gradle Java home at a Java 17 or newer runtime (the bundled
+   JDK is recommended). Do not point it at JDK 8.
+3. Build the generated project in MCreator, or run `gradlew.bat build` in the
+   workspace folder. The exported mod jar is written to `build/libs/`.
 
-The workspace base writes lighter first-run display defaults to
-  `run/options.txt` (render distance 5, fast graphics, mipmap level 0, vertical
-sync off) so the development client launches smoothly on modest hardware. Edit
-or remove that file to use your own video settings. The generated `runClient`
-task uses a 512 MB to 2 GB G1-collected heap to keep memory use bounded while
-developing.
+A workspace created by an earlier generator version must be recreated, or have
+its workspace base files (`build.gradle`, `settings.gradle`,
+`gradle.properties` and `gradle/wrapper/`) refreshed from the current
+workspace.
 
-On dual-GPU laptops Windows can assign the Java 8 process used by the
-development client to the integrated GPU. Open the in-game debug overlay (F3)
-and check the **Renderer** line. If it names an integrated adapter while a
-dedicated GPU is available, add both `java.exe` and `javaw.exe` from the Java 8
-runtime used by Gradle (for example `{java8_home}/bin/java.exe`) to the Windows
-Graphics settings and choose **High performance**, or set the same preference
-in the GPU vendor control panel. This is an operating-system GPU assignment
-issue, not mod code. The G1 heap settings remain useful on memory-constrained
-machines, and selecting the dedicated GPU can improve rendering performance.
+## Network profiles
 
-## Network and repositories
+Generated workspaces can select their Maven repositories with a network
+profile. The profile is resolved from the first available source:
 
-Every generated workspace picks its repositories from a network profile, so a
-build on a restricted network does not stay on unreachable hosts:
+1. Gradle property `-PnetworkProfile=...`
+2. Environment variable `MCREATOR_NETWORK_PROFILE`
+3. `networkProfile` in the workspace `gradle.properties`
+4. Default `auto`, which probes the official hosts first and selects a
+   reachable mirror when they are unavailable; the probe result is cached for
+   30 minutes in the Gradle user home.
 
-| Property | Value |
-| --- | --- |
-| Gradle property | `networkProfile` |
-| Environment variable | `MCREATOR_NETWORK_PROFILE` |
-| Accepted values | `auto`, `official`, `cn`, `ru` |
-| Default | `auto` |
-
-- `official` uses `repo.maven.apache.org`, `maven.minecraftforge.net`,
-  `repo.spongepowered.org` and the GTNH Nexus for the RetroFuturaGradle plugin.
-- `cn` puts the Aliyun, Tencent Cloud and Huawei Cloud mirrors in front and
-  rewrites the Forge and Mojang repositories that RetroFuturaGradle registers to
-  `https://bmclapi2.bangbang93.com/maven/`. The replaced addresses are kept as
-  trailing fallback repositories, so an artifact the mirror does not carry is
-  still found.
-- `ru` inserts the GitVerse mirror in front of the central repositories.
-- `auto` probes the official hosts first, then the mirror hosts, and uses the
-  first profile that answers. The result is cached for 30 minutes in
-  `caches/mcreator-network/profile.properties` inside the Gradle user home.
-
-The profile is resolved once in `settings.gradle` and reused for
-`pluginManagement` and for the project repositories. The build log starts with
-one line that names the profile and how it was obtained:
-
-```text
-[network] profile=cn (probed)
-```
-
-`probed`, `cached`, `default` and `forced` say whether the value came from a
-probe, from the cache file, from the built-in default or from an explicit
-property. Override the decision for a single build with:
-
-```bat
-gradlew.bat build -PnetworkProfile=cn
-```
-
-## Localization
-
-Generated keys follow the 1.7.10 lookup paths:
-
-| Element | Generated key |
-| --- | --- |
-| Item / food item | `item.<modid>.<registryname>.name` |
-| Block | `tile.<modid>.<registryname>.name` |
-| Creative tab | `itemGroup.<modid>.<registryname>` |
-| Plant | `tile.<modid>.<registryname>.name` |
-| Tool | `item.<modid>.<registryname>.name` |
-| Armor piece | `item.<modid>.<registryname>_helmet/chestplate/leggings/boots.name` |
-| Fluid / fluid block / bucket | `fluid.<modid>.<registryname>`, `tile.<modid>.<registryname>.name`, `item.<modid>.<registryname>_bucket.name` |
-| Enchantment | `enchantment.<modid>.<registryname>` |
-| Potion effect | `potion.<modid>.<registryname>` |
-
-The region part of the language file name must be upper case: 1.7.10 loads
-`assets/<modid>/lang/en_US.lang` and `zh_CN.lang` only.
-
-## Procedure and trigger notes
-
-Procedure elements are supported through MCreator's standard `procedures/` and
-`triggers/` template folders. The mod class calls the generated
-`<JavaModName>Procedures.register()` during pre-initialization; triggered
-procedures register their listener instances on `MinecraftForge.EVENT_BUS`,
-while plain procedures stay callable static methods.
-
-- Procedure blocks: 478 of the 506 core blocks have a 1.7.10 template and are
-  available in the editor. Blocks without a template are intentionally not
-  offered (they rely on APIs that 1.7.10 does not have).
-- Triggers: 52 of the 65 core triggers have a 1.7.10 event template. Triggers
-  without a template are intentionally not offered.
-- Scheduled server work is initialized through a generated server-work helper
-  whose tick and world listener classes are public, so Forge's event bus can
-  dispatch their subscribed handlers after a world loads.
-- Variables: local, session, world and map scopes are available through the
-  generated `<JavaModName>Variables` helpers; player-lifetime variables live in
-  memory keyed by UUID and player-persistent variables are stored in Forge
-  entity NBT (`PlayerPersisted`), so they survive death and respawn.
-- Block states are represented by the generated `MCBlockState` helper
-  (vanilla `Block` + metadata), because 1.7.10 has no `BlockState` class.
-  Property lookups accept both the schema spelling (`CUSTOM:eaten`, `LIT`,
-  `AGE_7`) and the procedure spelling (`eaten`, `lit`, `age`) for the same
-  declared property; they never create a property the block did not declare.
-- Types such as `Vec3`, `ActionResult` and `DamageSource` map to the closest
-  1.7.10 equivalents; modern-only types (data components, capabilities, loot
-  tables, datapack features and command contexts) remain unsupported.
-- Block inputs of procedure blocks resolve through the generator block
-  mapping regardless of whether the editor supplies an item value or an
-  already mapped expression; generated procedure classes import the
-  Minecraft and Forge types used by the supported blocks explicitly.
-- Direction Constant procedure values map to `ForgeDirection` constants. The
-  block mapping also includes the 1.7.10 blocks that have no item form (air,
-  lit redstone lamp and ore, stems, piston parts, comparators, repeaters,
-  redstone wire, signs, tripwire and unlit redstone torch). The modern
-  `Blocks.MAGMA` constant used by converted workspaces is approximated with
-  netherrack because a magma block does not exist in Minecraft 1.7.10.
-- Block states: the 12 modern property helpers (boolean, integer, enum and
-  direction getters/setters on `blockstate_*` and `block_set_*`) are mapped to
-  the `MCBlockState` holder, whose metadata-backed helpers cover the common
-  1.7.10 block families (boolean properties use bit 0, integer properties use
-  the four metadata bits, enum values are stored on the holder and direction
-  updates follow the vanilla facing/stair/piston layouts). `block_is_tagged_in`
-  checks the generated runtime tag registry, which recognises direct and nested
-  `BLOCKS` tag entries. `item_show_totemlike_animation` is a valid no-op
-  because 1.7.10 has no totem animation, and `entity_iteminoffhand` always
-  returns an empty stack because there is no off-hand slot.
-- Generated block classes also expose the metadata-backed property getters
-  used by `MCBlockState` and state-dependent JSON rendering. Only properties
-  declared by the element are read or written; the generator does not infer
-  redstone behavior from property names. Blocks that declare explicit
-  `onRedstoneOn` or `onRedstoneOff` procedures call them from placement,
-  neighbor-change and block-update checks against the actual incoming signal.
-  Updating `LIT`, `POWERED`, metadata or emitted light for a redstone circuit
-  is left to those procedures.
-- Known gaps (28 blocks): energy/RF blocks and capabilities (8); recipe
-  bookkeeping and run-function helpers (5: `entity_add_recipe`,
-  `entity_has_recipe`, `entity_remove_recipe`, `entity_run_function`,
-  `run_function`); team visibility helpers (4); numeric game rule getters and
-  setters (2); entity tag/no-gravity/frozen helpers (4:
-  `entity_has_nogravity`, `entity_is_tagged_in`, `entity_set_nogravity`,
-  `entity_set_ticks_frozen`); schematic placement (1); modern portal, feature
-  and game-event helpers (4: `world_make_portal`, `world_place_feature`,
-  `world_place_feature_with_result`, `world_trigger_gameevent`).
-  Numeric game rules do not exist in 1.7.10 (the engine only stores the
-  vanilla boolean rules), so the gamerule getter/setter blocks are not offered.
-  Thirteen modern trigger families (crop growth, entity-block interaction,
-  equipment and hand switching, XP drops, entity griefing, taming, totems, farmland
-  trampling, fishing success, left-clicking air, sapling glow and village sieges)
-  remain unsupported among the 13 core trigger templates that are not offered.
-- Compatibility shims: features that do not exist in 1.7.10 are offered as
-  explicit false predicates or event approximations where that is more useful
-  than hiding them: `world_data_israided`, `block_is_waterloggable`,
-  `entity_is_glowing` and `entity_is_elytra_flying` always return false.
-  `world_data_biomeat_tag` maps the common modern biome tag names onto Forge's
-  `BiomeDictionary` types (`is_taiga` and `is_old_growth_taiga` to `CONIFEROUS`,
-  `is_badlands` to `MESA`, and the dimension tags `is_overworld`, `is_nether`
-  and `is_end` to the current dimension or Nether/End biome). The
-  `player_critical_hit` trigger is driven by Forge's `AttackEntityEvent`: it
-  fires when the player attacks a living target, recomputes the vanilla 1.7.10
-  critical-hit condition and exposes the resulting damage modifier
-  (`1.5` for a vanilla critical hit, otherwise `1.0`) and `isvanillacritical`;
-  cancelling the event cancels the whole attack, and there is no separate
-  post-hit critical event in 1.7.10.
-- Mixin-backed features: the only generated Mixin is the Nether biome override
-  used when a biome enables `spawnBiomeNether`. The Mixin runtime is embedded
-  and relocated per mod id, so an exported jar runs without installing a
-  separate Mixin loader. The production manifest also declares the jar as a
-  core plugin containing an FML mod, which keeps Forge from scanning the
-  same jar as both a classpath mod and a mods-folder mod. The generated
-  `runClient`/`runServer` tasks load the Mixin tweaker automatically; offline
-  builds use the cached `org.spongepowered:mixin:0.7.11-SNAPSHOT` artifacts.
-
-## Project layout
-
-```text
-plugin-branch-2026.3/
-  build.gradle, settings.gradle, gradle.properties
-  gradlew, gradlew.bat, gradle/wrapper/
-  LICENSE, CHANGELOG.md
-  docs/
-    README.md
-    NOTICE.txt
-  tools/lib/                      bundled validator dependencies
-  src/validator/java/             static generator validator and render smoke test
-  src/main/resources/
-    plugin.json
-    forge-1.7.10/
-      generator.yaml
-      *.definition.yaml           mod element definitions
-      mappings/                   name mappings and data lists
-      templates/                  FreeMarker templates
-      procedures/                 Blockly procedure block templates
-      triggers/                   event trigger templates
-      variables/                  variable scope templates
-      utils/                      shared template helpers
-      workspacebase/              Gradle project template for generated mods
-        run/options.txt           lighter default developer client options
-      workspace.gitignore
-```
-
-## Attribution
-
-- Generator architecture follows the official `Fabric-Generator-MCreator`
-  project; the 1.7.10 API templates and the build-chain migration pattern were
-  derived from the `Generator-Forge-1.12.2` reference project.
-- The generated mod build chain uses RetroFuturaGradle 2.0.6 (LGPL-2.1), fetched
-  as a build-time Gradle plugin from the GT New Horizons Maven repository. No
-  RetroFuturaGradle code is bundled in this plugin archive.
-- MCreator is developed by Pylo (https://www.pylo.co/).
+Accepted values are `auto`, `official`, `cn` and `ru`. `cn` puts Chinese Maven
+mirrors first and routes Forge and Mojang library downloads through BMCLAPI,
+retaining the official repositories as fallbacks. `ru` adds the GitVerse
+mirror. The Gradle distribution itself is always downloaded from the official
+Gradle service; a mirror profile does not redirect the wrapper distribution.
+The build log prints the selected profile once at configuration time.
 
 ## License
 
-本项目使用自定义许可 LicenseRef-3AML-1.0，非 OSI 标准开源许可。
-
-The complete license text is the repository-root [`LICENSE`](../LICENSE),
-which is also bundled as `LICENSE` in the plugin archive. It contains the
-English and Chinese versions of 3AML 1.0, in that order. Both language versions
-are equally authentic; the Chinese version prevails in case of inconsistency. Third-party
-notices are listed in [`docs/NOTICE.txt`](NOTICE.txt).
+This plugin is distributed under the custom license
+`LicenseRef-3AML-1.0`, which is not an OSI-approved open source license. The
+license terms are in [LICENSE](../LICENSE). Third-party notices are in
+[docs/NOTICE.txt](NOTICE.txt).
