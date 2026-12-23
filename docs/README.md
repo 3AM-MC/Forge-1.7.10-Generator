@@ -16,7 +16,7 @@ authoritative description of what the generator implements and what it omits.
 | --- | --- |
 | Plugin id | `generator-forge-1.7.10` |
 | Generator id | `forge-1.7.10` |
-| Plugin version | `2026.3-1.0.35.970-beta` |
+| Plugin version | `2026.3-1.0.36.971-beta` |
 | MCreator | `2026.3.48716`, compatible with `2026.3.x` |
 | Minecraft / Forge | `1.7.10` / `10.13.4.1614` |
 | MCP mappings | `stable` / `12` |
@@ -78,9 +78,9 @@ profile. The profile is resolved from the first available source:
 1. Gradle property `-PnetworkProfile=...`
 2. Environment variable `MCREATOR_NETWORK_PROFILE`
 3. `networkProfile` in the workspace `gradle.properties`
-4. Default `auto`, which probes the official hosts first and selects a
-   reachable mirror when they are unavailable; the probe result is cached for
-   30 minutes in the Gradle user home.
+4. Default `auto`, which probes the official hosts and candidate mirrors,
+   selects the lowest-latency reachable probe result, and caches that result
+   for 30 minutes in the Gradle user home.
 
 Accepted values are `auto`, `official`, `cn` and `ru`. `cn` puts Chinese Maven
 mirrors first and routes Forge and Mojang library downloads through BMCLAPI,
